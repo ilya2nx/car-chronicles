@@ -48,11 +48,16 @@ describe('event-card.util', () => {
 		);
 	});
 
-	it('returns image URL only for photo and wash events', () => {
+	it('returns image URL only for photo, wash and service events with imageUrl', () => {
 		expect(getEventImageUrl(createPhotoEvent())).toContain('/events/car-1/photo.jpg');
 		expect(
 			getEventImageUrl(createWashEvent({ metadata: { washType: 'self', imageUrl: 'https://cdn/wash.jpg' } }))
 		).toBe('https://cdn/wash.jpg');
+		expect(
+			getEventImageUrl(
+				createServiceEvent({ metadata: { serviceType: 'ТО', imageUrl: 'https://cdn/receipt.jpg' } })
+			)
+		).toBe('https://cdn/receipt.jpg');
 		expect(getEventImageUrl(createRefuelEvent())).toBeNull();
 		expect(getEventImageUrl(createServiceEvent())).toBeNull();
 	});

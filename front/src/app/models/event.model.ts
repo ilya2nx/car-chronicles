@@ -45,6 +45,7 @@ export interface ServiceEvent extends BaseEvent {
 	metadata: {
 		serviceType: string;
 		partsCost?: number | null;
+		imageUrl?: string;
 	};
 }
 

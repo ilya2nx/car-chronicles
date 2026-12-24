@@ -85,6 +85,7 @@ function mapEventFromDb(row: CarEventRow, eventTypeName: EventTypeName): CarEven
 				metadata: {
 					serviceType: (metadata['service_type'] as string) ?? '',
 					partsCost: (metadata['parts_cost'] as number) ?? undefined,
+					imageUrl: (metadata['image_url'] as string) ?? undefined,
 				},
 			};
 		case 'expense':
@@ -349,6 +350,7 @@ export class EventService {
 			case 'service':
 				if (meta['serviceType'] !== undefined) db['service_type'] = meta['serviceType'];
 				if (meta['partsCost'] !== undefined) db['parts_cost'] = meta['partsCost'];
+				if (meta['imageUrl'] !== undefined) db['image_url'] = meta['imageUrl'];
 				break;
 			case 'expense':
 				if (meta['category'] !== undefined) db['category'] = meta['category'];

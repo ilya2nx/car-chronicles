@@ -32,6 +32,20 @@
 		<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
 		<ion-input formControlName="odometer" type="number" min="0" placeholder="0" [disabled]="disabled()"></ion-input>
 	</ion-item>
+	<div class="photo-section ion-margin-bottom">
+		@if (servicePhotoPreviewUrl()) {
+			<div class="photo-preview">
+				<ion-img [src]="servicePhotoPreviewUrl()!" alt="Фото чека"></ion-img>
+				<ion-button type="button" fill="clear" color="danger" size="small" (click)="removeServicePhoto()"
+					>Удалить фото</ion-button
+				>
+			</div>
+		} @else {
+			<button type="button" class="photo-upload" (click)="onPickServicePhoto()" [disabled]="disabled()">
+				<span class="photo-placeholder">+ Фото чека (необязательно)</span>
+			</button>
+		}
+	</div>
 	<ion-item>
 		<ion-label position="stacked">Комментарий</ion-label>
 		<ion-textarea formControlName="notes" placeholder="Опционально" [disabled]="disabled()" rows="2"></ion-textarea>

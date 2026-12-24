@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { BehaviorSubject, firstValueFrom, of } from 'rxjs';
 import { SUPABASE_CLIENT } from '../core/supabase';
 import type { AuthState } from '../models/user.model';
-import { createPhotoEvent, createUserProfile } from '../testing/event-fixtures';
+import { createPhotoEvent, createServiceEvent, createUserProfile } from '../testing/event-fixtures';
 import { createThenableQuery } from '../testing/supabase-query.mock';
 import { AuthService } from './auth.service';
 import { EventService } from './event.service';
@@ -195,6 +195,21 @@ describe('EventService', () => {
 		const result = await firstValueFrom(service.deleteEventWithStorageCleanup(photoEvent));
 
 		expect(storageSpy.remove).toHaveBeenCalled();
+		expect(result.error).toBeNull();
+	});
+
+	it('deletes storage file before deleting a service event with a receipt photo', async () => {
+		fromSpy.and.returnValue(createThenableQuery({ data: null, error: null }));
+		const serviceEvent = createServiceEvent({
+			metadata: {
+				serviceType: 'Замена масла',
+				imageUrl: 'https://example.supabase.co/storage/v1/object/public/events/car-1/receipt.jpg',
+			},
+		});
+
+		const result = await firstValueFrom(service.deleteEventWithStorageCleanup(serviceEvent));
+
+		expect(storageSpy.remove).toHaveBeenCalledWith('events', 'car-1/receipt.jpg');
 		expect(result.error).toBeNull();
 	});
 });

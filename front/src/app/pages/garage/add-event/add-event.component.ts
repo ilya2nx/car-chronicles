@@ -218,9 +218,13 @@ export class AddEventPage implements OnInit {
 		const notes = payload.notes ?? null;
 		const cost = payload.cost ?? null;
 		const metadata: Record<string, unknown> = { ...payload.metadata };
-		if (uploadedImageUrl !== null && (type === 'photo' || type === 'wash')) {
+		if (uploadedImageUrl !== null && (type === 'photo' || type === 'wash' || type === 'service')) {
 			metadata['imageUrl'] = uploadedImageUrl;
 		}
+		const finalImageUrl: string | null =
+			typeof metadata['imageUrl'] === 'string' && metadata['imageUrl'].length > 0
+				? (metadata['imageUrl'] as string)
+				: null;
 
 		this.eventService
 			.updateEvent(oldEvent.id, {
@@ -239,9 +243,7 @@ export class AddEventPage implements OnInit {
 						this.errorMessage.set(error);
 						return;
 					}
-					if (uploadedImageUrl !== null) {
-						this.removeOldStorageIfReplaced(oldEvent, uploadedImageUrl);
-					}
+					this.removeOldStorageIfChanged(oldEvent, finalImageUrl);
 					this.navigateBack(oldEvent.carId);
 				},
 				error: (err: Error) => {
@@ -251,10 +253,10 @@ export class AddEventPage implements OnInit {
 			});
 	}
 
-	private removeOldStorageIfReplaced(oldEvent: CarEvent, newPublicUrl: string): void {
+	private removeOldStorageIfChanged(oldEvent: CarEvent, newPublicUrl: string | null): void {
 		const oldPath: string | null = getEventImageStoragePath(oldEvent);
-		const newPath: string | null = getEventsBucketPathFromPublicUrl(newPublicUrl);
-		if (oldPath !== null && newPath !== null && oldPath !== newPath) {
+		const newPath: string | null = newPublicUrl !== null ? getEventsBucketPathFromPublicUrl(newPublicUrl) : null;
+		if (oldPath !== null && oldPath !== newPath) {
 			this.storageService.remove(BUCKET_EVENTS, oldPath).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
 		}
 	}
@@ -295,7 +297,7 @@ export class AddEventPage implements OnInit {
 		const notes = payload.notes ?? null;
 		const cost = payload.cost ?? null;
 		const metadata = { ...payload.metadata };
-		if (imageUrl && (type === 'photo' || type === 'wash')) {
+		if (imageUrl && (type === 'photo' || type === 'wash' || type === 'service')) {
 			metadata['imageUrl'] = imageUrl;
 		}
 

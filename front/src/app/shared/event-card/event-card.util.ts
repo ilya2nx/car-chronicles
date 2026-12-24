@@ -78,13 +78,16 @@ export function getEventCardDateTime(eventDate: Date, createdAt: Date): Date {
 }
 
 /**
- * URL фото события (если есть): photo — imageUrl, wash — imageUrl в metadata.
+ * URL фото события (если есть): photo — imageUrl, wash / service — imageUrl в metadata.
  */
 export function getEventImageUrl(event: CarEvent): string | null {
 	if (event.eventTypeName === 'photo' && event.metadata?.imageUrl) {
 		return event.metadata.imageUrl as string;
 	}
 	if (event.eventTypeName === 'wash' && event.metadata?.imageUrl) {
+		return event.metadata.imageUrl as string;
+	}
+	if (event.eventTypeName === 'service' && event.metadata?.imageUrl) {
 		return event.metadata.imageUrl as string;
 	}
 	return null;
