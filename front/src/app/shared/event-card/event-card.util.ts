@@ -59,6 +59,21 @@ export function getEventOdometerLabel(event: CarEvent, unit: DistanceUnit): stri
 }
 
 /**
+ * Дата карточки: календарный день события и время добавления записи.
+ */
+export function getEventCardDateTime(eventDate: Date, createdAt: Date): Date {
+	return new Date(
+		eventDate.getFullYear(),
+		eventDate.getMonth(),
+		eventDate.getDate(),
+		createdAt.getHours(),
+		createdAt.getMinutes(),
+		createdAt.getSeconds(),
+		createdAt.getMilliseconds()
+	);
+}
+
+/**
  * URL фото события (если есть): photo — imageUrl, wash — imageUrl в metadata.
  */
 export function getEventImageUrl(event: CarEvent): string | null {

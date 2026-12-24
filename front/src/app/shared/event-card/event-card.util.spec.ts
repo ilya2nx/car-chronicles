@@ -1,6 +1,12 @@
 import { createPhotoEvent, createRefuelEvent, createServiceEvent, createWashEvent } from '../../testing/event-fixtures';
 import { formatDistance } from '../../utils/units-format.util';
-import { getEventDescription, getEventIcon, getEventImageUrl, getEventOdometerLabel } from './event-card.util';
+import {
+	getEventCardDateTime,
+	getEventDescription,
+	getEventIcon,
+	getEventImageUrl,
+	getEventOdometerLabel,
+} from './event-card.util';
 
 describe('event-card.util', () => {
 	it('maps event types to Ionic icon names', () => {
@@ -37,6 +43,18 @@ describe('event-card.util', () => {
 		).toBe('https://cdn/wash.jpg');
 		expect(getEventImageUrl(createRefuelEvent())).toBeNull();
 		expect(getEventImageUrl(createServiceEvent())).toBeNull();
+	});
+
+	it('uses the event day and the time the card was added', () => {
+		const eventDate: Date = new Date(2026, 11, 20, 9, 0, 0);
+		const createdAt: Date = new Date(2026, 11, 24, 22, 54, 0);
+		const cardDate: Date = getEventCardDateTime(eventDate, createdAt);
+
+		expect(cardDate.getFullYear()).toBe(2026);
+		expect(cardDate.getMonth()).toBe(11);
+		expect(cardDate.getDate()).toBe(20);
+		expect(cardDate.getHours()).toBe(22);
+		expect(cardDate.getMinutes()).toBe(54);
 	});
 
 	it('formats odometer when the event has mileage', () => {

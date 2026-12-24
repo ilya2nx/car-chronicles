@@ -21,17 +21,24 @@ interface CarEventRow {
 	created_at: string;
 }
 
+/** PostgREST отдаёт timestamptz без смещения; без Z браузер читает UTC-часы как местные. */
+function parseDbTimestamp(value: string): Date {
+	const normalized: string = value.includes('T') ? value : value.replace(' ', 'T');
+	const hasZone: boolean = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized);
+	return new Date(hasZone ? normalized : `${normalized}Z`);
+}
+
 function mapEventFromDb(row: CarEventRow, eventTypeName: EventTypeName): CarEvent {
 	const base = {
 		id: row.id,
 		carId: row.car_id,
 		eventTypeId: row.event_type_id,
 		eventTypeName,
-		date: new Date(row.date),
+		date: parseDbTimestamp(row.date),
 		odometer: row.odometer ?? undefined,
 		notes: row.notes ?? undefined,
 		cost: row.cost ?? undefined,
-		createdAt: new Date(row.created_at),
+		createdAt: parseDbTimestamp(row.created_at),
 	};
 	const metadata = row.metadata ?? {};
 

@@ -76,6 +76,33 @@ describe('EventService', () => {
 		expect(result.data[0].icon).toBe('flash');
 	});
 
+	it('reads timestamps without offset as UTC', async () => {
+		fromSpy.and.callFake((table: string) => {
+			if (table === 'event_types') {
+				return createThenableQuery({
+					data: [{ id: 1, name: 'refuel', icon: 'flash', created_at: '2026-01-01T00:00:00.000Z' }],
+					error: null,
+				});
+			}
+			return createThenableQuery({
+				data: [
+					{
+						...eventRow,
+						date: '2026-12-24T09:00:00',
+						created_at: '2026-12-24T19:56:54.354492',
+					},
+				],
+				error: null,
+			});
+		});
+
+		const result = await firstValueFrom(service.getEventsByCarId('car-1'));
+
+		expect(result.error).toBeNull();
+		expect(result.data[0].date.toISOString()).toBe('2026-12-24T09:00:00.000Z');
+		expect(result.data[0].createdAt.toISOString()).toBe('2026-12-24T19:56:54.354Z');
+	});
+
 	it('maps car events and camelCase metadata', async () => {
 		const result = await firstValueFrom(service.getEventsByCarId('car-1'));
 
