@@ -3,6 +3,9 @@ export type EventTypeName = 'refuel' | 'photo' | 'wash' | 'service' | 'expense';
 /** Категория прочего расхода (задача 15). */
 export type ExpenseCategory = 'insurance' | 'tax' | 'parking' | 'fine' | 'tires' | 'other';
 
+/** Состояние записи относительно сервера. Нет поля — обычная серверная запись. */
+export type EventSyncStatus = 'pending' | 'conflict';
+
 export interface BaseEvent {
 	id: string;
 	carId: string;
@@ -13,6 +16,7 @@ export interface BaseEvent {
 	notes?: string | null;
 	cost?: number | null;
 	createdAt: Date;
+	syncStatus?: EventSyncStatus;
 }
 
 export interface RefuelEvent extends BaseEvent {

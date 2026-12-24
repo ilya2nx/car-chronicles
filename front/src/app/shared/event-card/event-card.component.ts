@@ -82,6 +82,16 @@ export class EventCardComponent {
 		return getEventCardDateTime(ev.date, ev.createdAt);
 	}
 
+	protected syncLabel(ev: CarEvent): string | null {
+		if (ev.syncStatus === 'pending') {
+			return 'Ожидает отправки';
+		}
+		if (ev.syncStatus === 'conflict') {
+			return 'Конфликт';
+		}
+		return null;
+	}
+
 	protected onCardPointerDown(ev: PointerEvent): void {
 		if (!this.menuActionsEnabled()) {
 			return;

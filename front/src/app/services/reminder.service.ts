@@ -12,6 +12,10 @@ import type {
 import type { AuthState } from '../models/user.model';
 import { buildCompletedReminderState, reminderNeedsOdometerToComplete } from '../utils/reminder.util';
 import { AuthService } from './auth.service';
+import { JournalStoreService } from './journal-store.service';
+import { NetworkStatusService } from './network-status.service';
+import type { JournalSnapshot } from '../models/journal-store.model';
+import { isNetworkFailure } from '../utils/network-error.util';
 
 interface CarReminderRow {
 	id: string;
@@ -73,16 +77,12 @@ function toDbReminder(dto: CreateReminderDto | UpdateReminderDto): Record<string
 export class ReminderService {
 	private readonly supabase = inject(SUPABASE_CLIENT);
 	private readonly auth = inject(AuthService);
+	private readonly journalStore = inject(JournalStoreService);
+	private readonly network = inject(NetworkStatusService);
 
 	/** Активные сроки одного автомобиля. */
 	public getActiveRemindersByCarId(carId: string): Observable<{ data: CarReminder[]; error: string | null }> {
-		return from(this.supabase.from('car_reminders').select('*').eq('car_id', carId).eq('is_active', true)).pipe(
-			map(({ data, error }) => ({
-				data: ((data ?? []) as CarReminderRow[]).map((row: CarReminderRow) => mapReminderFromDb(row)),
-				error: error?.message ?? null,
-			})),
-			catchError((err: Error) => of({ data: [], error: err.message }))
-		);
+		return from(this.loadRemindersByCarId(carId));
 	}
 
 	/** Активные сроки всех автомобилей текущего пользователя. */
@@ -95,19 +95,7 @@ export class ReminderService {
 				if (userId === null) {
 					return of({ data: [], error: null });
 				}
-				return from(
-					this.supabase
-						.from('car_reminders')
-						.select('*, cars!inner(user_id)')
-						.eq('cars.user_id', userId)
-						.eq('is_active', true)
-				).pipe(
-					map(({ data, error }) => ({
-						data: ((data ?? []) as CarReminderRow[]).map((row: CarReminderRow) => mapReminderFromDb(row)),
-						error: error?.message ?? null,
-					})),
-					catchError((err: Error) => of({ data: [], error: err.message }))
-				);
+				return from(this.loadRemindersForUser(userId));
 			})
 		);
 	}
@@ -180,5 +168,86 @@ export class ReminderService {
 			})),
 			catchError((err: Error) => of({ data: null, error: err.message }))
 		);
+	}
+
+	private async loadRemindersByCarId(carId: string): Promise<{ data: CarReminder[]; error: string | null }> {
+		const userId: string | null = this.auth.userId;
+		if (this.network.isOnline()) {
+			try {
+				const { data, error } = await this.supabase
+					.from('car_reminders')
+					.select('*')
+					.eq('car_id', carId)
+					.eq('is_active', true);
+				if (!error) {
+					const reminders: CarReminder[] = ((data ?? []) as CarReminderRow[]).map((row: CarReminderRow) =>
+						mapReminderFromDb(row)
+					);
+					if (userId !== null) {
+						const snapshot: JournalSnapshot | null = await this.journalStore.loadSnapshot(userId);
+						const other: CarReminder[] = (snapshot?.reminders ?? []).filter(
+							(reminder: CarReminder) => reminder.carId !== carId
+						);
+						await this.journalStore.saveReminders(userId, [...reminders, ...other]);
+					}
+					return { data: reminders, error: null };
+				}
+				if (!isNetworkFailure(error.message, this.network.isOnline())) {
+					return { data: [], error: error.message };
+				}
+			} catch (err) {
+				const message: string = err instanceof Error ? err.message : 'Ошибка загрузки сроков';
+				if (!isNetworkFailure(message, this.network.isOnline())) {
+					return { data: [], error: message };
+				}
+			}
+		}
+		return this.cachedReminders(userId, carId);
+	}
+
+	private async loadRemindersForUser(userId: string): Promise<{ data: CarReminder[]; error: string | null }> {
+		if (this.network.isOnline()) {
+			try {
+				const { data, error } = await this.supabase
+					.from('car_reminders')
+					.select('*, cars!inner(user_id)')
+					.eq('cars.user_id', userId)
+					.eq('is_active', true);
+				if (!error) {
+					const reminders: CarReminder[] = ((data ?? []) as CarReminderRow[]).map((row: CarReminderRow) =>
+						mapReminderFromDb(row)
+					);
+					await this.journalStore.saveReminders(userId, reminders);
+					return { data: reminders, error: null };
+				}
+				if (!isNetworkFailure(error.message, this.network.isOnline())) {
+					return { data: [], error: error.message };
+				}
+			} catch (err) {
+				const message: string = err instanceof Error ? err.message : 'Ошибка загрузки сроков';
+				if (!isNetworkFailure(message, this.network.isOnline())) {
+					return { data: [], error: message };
+				}
+			}
+		}
+		return this.cachedReminders(userId, null);
+	}
+
+	private async cachedReminders(
+		userId: string | null,
+		carId: string | null
+	): Promise<{ data: CarReminder[]; error: string | null }> {
+		if (userId === null) {
+			return { data: [], error: 'Нет сети' };
+		}
+		const snapshot: JournalSnapshot | null = await this.journalStore.loadSnapshot(userId);
+		if (snapshot === null) {
+			return { data: [], error: 'Нет сети' };
+		}
+		const reminders: CarReminder[] =
+			carId === null
+				? snapshot.reminders
+				: snapshot.reminders.filter((reminder: CarReminder) => reminder.carId === carId);
+		return { data: reminders, error: null };
 	}
 }

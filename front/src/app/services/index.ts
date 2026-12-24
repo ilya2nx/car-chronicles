@@ -9,3 +9,6 @@ export { ProfileService } from './profile.service';
 export { SettingsService } from './settings.service';
 export { ShareService, type CarShareMetrics } from './share.service';
 export { StorageService, BUCKET_AVATARS, BUCKET_CARS, BUCKET_EVENTS } from './storage.service';
+export { JournalStoreService } from './journal-store.service';
+export { NetworkStatusService } from './network-status.service';
+export { OfflineSyncService } from './offline-sync.service';

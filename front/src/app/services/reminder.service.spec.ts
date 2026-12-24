@@ -7,6 +7,8 @@ import { createUserProfile } from '../testing/event-fixtures';
 import { createThenableQuery } from '../testing/supabase-query.mock';
 import { AuthService } from './auth.service';
 import { ReminderService } from './reminder.service';
+import { JournalStoreService } from './journal-store.service';
+import { createJournalStoreMock } from '../testing/journal-store.mock';
 
 describe('ReminderService', () => {
 	let service: ReminderService;
@@ -40,7 +42,8 @@ describe('ReminderService', () => {
 		TestBed.configureTestingModule({
 			providers: [
 				ReminderService,
-				{ provide: AuthService, useValue: { authState$ } },
+				{ provide: AuthService, useValue: { authState$, userId: 'user-1' } },
+				{ provide: JournalStoreService, useValue: createJournalStoreMock() },
 				{
 					provide: SUPABASE_CLIENT,
 					useValue: {

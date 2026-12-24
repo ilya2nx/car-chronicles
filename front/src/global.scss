@@ -107,6 +107,13 @@ ion-tabs > ion-router-outlet:not([tabs]) {
 }
 
 /**
+ * Офлайн-баннер фиксирован сверху; страницы сдвигаются, чтобы его не перекрывал outlet.
+ */
+ion-app.offline-banner-visible > ion-router-outlet {
+	top: calc(44px + env(safe-area-inset-top, 0px));
+}
+
+/**
  * Нижний отступ для ion-content внутри табов, чтобы последний элемент
  * не уходил под фиксированную панель вкладок при прокрутке.
  */

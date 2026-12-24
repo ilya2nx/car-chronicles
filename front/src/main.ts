@@ -37,6 +37,7 @@ import {
 	alarmOutline,
 	documentTextOutline,
 	checkmarkDoneOutline,
+	cloudOfflineOutline,
 } from 'ionicons/icons';
 
 import { routes } from './app/app.routes';
@@ -76,6 +77,7 @@ addIcons({
 	alarmOutline,
 	documentTextOutline,
 	checkmarkDoneOutline,
+	cloudOfflineOutline,
 });
 
 bootstrapApplication(AppComponent, {

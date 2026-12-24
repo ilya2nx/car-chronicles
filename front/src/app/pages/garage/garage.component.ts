@@ -2,7 +2,7 @@ import { Component, inject, signal, DestroyRef } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { forkJoin } from 'rxjs';
-import { take, finalize } from 'rxjs/operators';
+import { take, finalize, startWith, switchMap } from 'rxjs/operators';
 import type { RefresherCustomEvent } from '@ionic/angular';
 import {
 	IonHeader,
@@ -78,6 +78,15 @@ export class GaragePage {
 				this.cars.set(data ?? []);
 				this.error.set(error ?? null);
 				this.loadRemindersAndEvents();
+			});
+		this.eventService.carEventsRefresh$
+			.pipe(
+				startWith(undefined),
+				switchMap(() => this.eventService.getAllEventsForUser()),
+				takeUntilDestroyed(this.destroyRef)
+			)
+			.subscribe(({ data }) => {
+				this.events.set(data ?? []);
 			});
 	}
 
