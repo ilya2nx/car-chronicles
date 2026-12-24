@@ -4,6 +4,8 @@ PWA для цифровой истории автомобиля: гараж, с�
 
 Бета: [https://ilya2nx.github.io/car-chronicles/](https://ilya2nx.github.io/car-chronicles/). Выкладка описана в [front/docs/deploy.md](front/docs/deploy.md).
 
+Рабочий репозиторий — этот публичный, ветка `main`. Контекст для продолжения работы: [AGENTS.md](AGENTS.md).
+
 ## Локальный запуск
 
 Нужны Node.js 22.12+ и проект Supabase.

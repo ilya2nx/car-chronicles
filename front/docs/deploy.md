@@ -4,11 +4,11 @@
 
 Адрес: `https://ilya2nx.github.io/car-chronicles/`.
 
-Публичный репозиторий: `https://github.com/ilya2nx/car-chronicles`. Старый репозиторий с историей остаётся приватным: `https://github.com/ilya2nx/car-chronicles-private`.
+Рабочий репозиторий: `https://github.com/ilya2nx/car-chronicles`, ветка `main`. Старый репозиторий с историей остаётся приватным: `https://github.com/ilya2nx/car-chronicles-private`.
 
 ## Как выкладывается
 
-Workflow `.github/workflows/github-pages.yml` запускается при push в `dev` или `main` и вручную из Actions.
+Workflow `.github/workflows/github-pages.yml` запускается при push в `main` или `dev` и вручную из Actions. В публичном репозитории рабочая ветка — `main`.
 
 1. Собирает `front` командой `npm run build -- --base-href /car-chronicles/`.
 2. Берёт `SUPABASE_URL` и `SUPABASE_ANON_KEY` из secrets репозитория.

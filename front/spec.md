@@ -1,6 +1,6 @@
 # Car Chronicles — Product Specification
 
-Краткая спецификация: что уже в продукте и что осталось перед деплоем.  
+Краткая спецификация: что уже в продукте и что осталось перед бетой.  
 Детали моделей и кода — в `src/app/models/` и `.cursor/rules/`.
 
 **Подробная документация:**
@@ -9,6 +9,7 @@
 - [docs/ai-insights.md](docs/ai-insights.md) — ИИ-советы: архитектура, промпт, защита
 - [docs/insight-rules.md](docs/insight-rules.md) — запасные советы по журналу, когда модель не отвечает
 - [docs/deploy.md](docs/deploy.md) — выкладка PWA на GitHub Pages
+- [../AGENTS.md](../AGENTS.md) — контекст для продолжения работы в публичном репозитории
 - [docs/deepseek.md](docs/deepseek.md) — архивный черновик DeepSeek, не спецификация
 - [roadmap.md](roadmap.md) — подробный план задач до беты
 
