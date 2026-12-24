@@ -97,5 +97,8 @@ function getEventCacheDetail(event: CarEvent): string {
 	if (event.eventTypeName === 'wash') {
 		return event.metadata.washType;
 	}
+	if (event.eventTypeName === 'expense') {
+		return event.metadata.category;
+	}
 	return '';
 }

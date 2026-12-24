@@ -1,4 +1,4 @@
-import type { CarEvent, RefuelEvent, ServiceEvent, WashEvent } from '../models/event.model';
+import type { CarEvent, ExpenseEvent, RefuelEvent, ServiceEvent, WashEvent } from '../models/event.model';
 import { DEFAULT_STATS_PERIOD, type StatsCalculationInput } from '../models/stats.model';
 import {
 	buildCategorySpendSeries,
@@ -63,6 +63,21 @@ function createService(overrides: Partial<ServiceEvent> = {}): ServiceEvent {
 		cost: 5000,
 		createdAt: new Date(2026, 11, 5),
 		metadata: { serviceType: 'Масло' },
+		...overrides,
+	};
+}
+
+function createExpense(overrides: Partial<ExpenseEvent> = {}): ExpenseEvent {
+	return {
+		id: 'expense-1',
+		carId: 'car-1',
+		eventTypeId: 5,
+		eventTypeName: 'expense',
+		date: new Date(2026, 11, 1),
+		odometer: 100500,
+		cost: 12000,
+		createdAt: new Date(2026, 11, 1),
+		metadata: { category: 'insurance' },
 		...overrides,
 	};
 }
@@ -230,6 +245,24 @@ describe('stats.util', () => {
 		expect(series).toEqual([
 			{ label: 'Заправка', value: 4500 },
 			{ label: 'Мойка', value: 800 },
+		]);
+	});
+
+	it('counts expense events in totals and category share', () => {
+		const events: CarEvent[] = [
+			createExpense({ date: new Date(2026, 11, 1), cost: 12000, metadata: { category: 'insurance' } }),
+			createRefuel({ date: new Date(2026, 11, 2), cost: 3000, metadata: { liters: 40 } }),
+		];
+
+		const stats = calculateVehicleStats(events, createInput());
+		const series = buildCategorySpendSeries(events, createInput());
+
+		expect(stats.totalSpent).toBe(15000);
+		expect(stats.eventCount).toBe(2);
+		expect(stats.mostExpensiveMonth).toEqual({ year: 2026, month: 12, amount: 15000 });
+		expect(series).toEqual([
+			{ label: 'Заправка', value: 3000 },
+			{ label: 'Прочие расходы', value: 12000 },
 		]);
 	});
 

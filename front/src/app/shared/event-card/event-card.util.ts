@@ -1,12 +1,14 @@
 import type { CarEvent, EventTypeName } from '../../models/event.model';
 import type { DistanceUnit } from '../../models/settings.model';
 import { formatDistance } from '../../utils/units-format.util';
+import { getExpenseCategoryLabel } from '../../utils/expense-category.util';
 
 const EVENT_ICON_MAP: Record<EventTypeName, string> = {
 	refuel: 'flash',
 	photo: 'camera',
 	wash: 'water',
 	service: 'construct',
+	expense: 'receipt',
 };
 
 /**
@@ -43,6 +45,8 @@ export function getEventDescription(event: CarEvent): string {
 		}
 		case 'service':
 			return event.metadata?.serviceType?.trim() || 'Техническое обслуживание';
+		case 'expense':
+			return `Расход • ${getExpenseCategoryLabel(event.metadata?.category)}`;
 		default:
 			return 'Событие';
 	}

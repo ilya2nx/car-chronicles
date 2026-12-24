@@ -116,6 +116,40 @@ describe('EventService', () => {
 		}
 	});
 
+	it('maps expense events with a category', async () => {
+		fromSpy.and.callFake((table: string) => {
+			if (table === 'event_types') {
+				return createThenableQuery({
+					data: [
+						{ id: 1, name: 'refuel', icon: 'flash', created_at: '2026-01-01T00:00:00.000Z' },
+						{ id: 5, name: 'expense', icon: 'receipt', created_at: '2026-01-01T00:00:00.000Z' },
+					],
+					error: null,
+				});
+			}
+			return createThenableQuery({
+				data: [
+					{
+						...eventRow,
+						event_type_id: 5,
+						cost: 12000,
+						metadata: { category: 'insurance' },
+						event_types: { name: 'expense' },
+					},
+				],
+				error: null,
+			});
+		});
+
+		const result = await firstValueFrom(service.getEventsByCarId('car-1'));
+
+		expect(result.error).toBeNull();
+		expect(result.data[0].eventTypeName).toBe('expense');
+		if (result.data[0].eventTypeName === 'expense') {
+			expect(result.data[0].metadata.category).toBe('insurance');
+		}
+	});
+
 	it('creates an event after resolving the type id', async () => {
 		fromSpy.and.callFake((table: string) => {
 			if (table === 'event_types') {

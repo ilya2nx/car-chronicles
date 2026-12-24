@@ -1,4 +1,10 @@
-import { createPhotoEvent, createRefuelEvent, createServiceEvent, createWashEvent } from '../../testing/event-fixtures';
+import {
+	createExpenseEvent,
+	createPhotoEvent,
+	createRefuelEvent,
+	createServiceEvent,
+	createWashEvent,
+} from '../../testing/event-fixtures';
 import { formatDistance } from '../../utils/units-format.util';
 import {
 	getEventCardDateTime,
@@ -14,6 +20,7 @@ describe('event-card.util', () => {
 		expect(getEventIcon('photo')).toBe('camera');
 		expect(getEventIcon('wash')).toBe('water');
 		expect(getEventIcon('service')).toBe('construct');
+		expect(getEventIcon('expense')).toBe('receipt');
 	});
 
 	it('builds a short description for each event type', () => {
@@ -33,6 +40,11 @@ describe('event-card.util', () => {
 		expect(getEventDescription(createServiceEvent())).toBe('Замена масла');
 		expect(getEventDescription(createServiceEvent({ metadata: { serviceType: '  ' } }))).toBe(
 			'Техническое обслуживание'
+		);
+		expect(getEventDescription(createExpenseEvent())).toBe('Расход • Страховка');
+		expect(getEventDescription(createExpenseEvent({ metadata: { category: 'fine' } }))).toBe('Расход • Штраф');
+		expect(getEventDescription(createExpenseEvent({ metadata: { category: 'unknown' as never } }))).toBe(
+			'Расход • Другое'
 		);
 	});
 

@@ -1,4 +1,7 @@
-export type EventTypeName = 'refuel' | 'photo' | 'wash' | 'service';
+export type EventTypeName = 'refuel' | 'photo' | 'wash' | 'service' | 'expense';
+
+/** Категория прочего расхода (задача 15). */
+export type ExpenseCategory = 'insurance' | 'tax' | 'parking' | 'fine' | 'tires' | 'other';
 
 export interface BaseEvent {
 	id: string;
@@ -45,7 +48,14 @@ export interface ServiceEvent extends BaseEvent {
 	};
 }
 
-export type CarEvent = RefuelEvent | PhotoEvent | WashEvent | ServiceEvent;
+export interface ExpenseEvent extends BaseEvent {
+	eventTypeName: 'expense';
+	metadata: {
+		category: ExpenseCategory;
+	};
+}
+
+export type CarEvent = RefuelEvent | PhotoEvent | WashEvent | ServiceEvent | ExpenseEvent;
 
 export interface CreateEventDto {
 	carId: string;

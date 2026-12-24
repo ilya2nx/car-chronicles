@@ -3,7 +3,14 @@ import { Observable, Subject, from, of } from 'rxjs';
 import { map, catchError, switchMap, filter, take } from 'rxjs/operators';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { SUPABASE_CLIENT } from '../core/supabase';
-import { CarEvent, CreateEventDto, EventTypeName, EventType, UpdateEventDto } from '../models/event.model';
+import {
+	CarEvent,
+	CreateEventDto,
+	EventTypeName,
+	EventType,
+	ExpenseCategory,
+	UpdateEventDto,
+} from '../models/event.model';
 import { AuthService } from './auth.service';
 import type { AuthState } from '../models/user.model';
 import { StorageService, BUCKET_EVENTS } from './storage.service';
@@ -78,6 +85,14 @@ function mapEventFromDb(row: CarEventRow, eventTypeName: EventTypeName): CarEven
 				metadata: {
 					serviceType: (metadata['service_type'] as string) ?? '',
 					partsCost: (metadata['parts_cost'] as number) ?? undefined,
+				},
+			};
+		case 'expense':
+			return {
+				...base,
+				eventTypeName: 'expense',
+				metadata: {
+					category: (metadata['category'] as ExpenseCategory) ?? 'other',
 				},
 			};
 		default:
@@ -334,6 +349,9 @@ export class EventService {
 			case 'service':
 				if (meta['serviceType'] !== undefined) db['service_type'] = meta['serviceType'];
 				if (meta['partsCost'] !== undefined) db['parts_cost'] = meta['partsCost'];
+				break;
+			case 'expense':
+				if (meta['category'] !== undefined) db['category'] = meta['category'];
 				break;
 		}
 		return db;

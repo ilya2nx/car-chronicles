@@ -53,8 +53,8 @@ insert into public.event_types (name, icon) values
   ('refuel', 'flash'),
   ('photo', 'camera'),
   ('wash', 'water'),
-  ('service', 'construct')
-on conflict (name) do nothing;
+  ('service', 'construct'),
+  ('expense', 'receipt');
 ```
 
 ### `car_events`
@@ -80,7 +80,10 @@ create table if not exists public.car_events (
 | `refuel` | `liters`, `price_per_liter`, `full_tank` (bool, нет ключа = полный бак), `missed_fill_up` (bool, нет ключа = пропуска не было) |
 | `photo` | `image_url` |
 | `wash` | `wash_type` (`self` \| `automatic`), опц. `image_url` |
-| `service` | `service_type`, опц. `parts_cost` |
+| `service` | `service_type`, опц. `parts_cost`, опц. `image_url` (чек, см. задачу 16) |
+| `expense` | `category` (`insurance` \| `tax` \| `parking` \| `fine` \| `tires` \| `other`) |
+
+> В живой БД у `event_types.name` нет unique-констрейнта; `on conflict (name)` не использовать, повторный insert даст дубликат.
 
 ### `ai_insight_cache`
 

@@ -6,7 +6,7 @@ import {
 	type FilterPreset,
 } from '../models/filter.model';
 
-const EVENT_TYPE_NAMES: EventTypeName[] = ['refuel', 'photo', 'wash', 'service'];
+const EVENT_TYPE_NAMES: EventTypeName[] = ['refuel', 'photo', 'wash', 'service', 'expense'];
 const FILTER_PRESETS: FilterPreset[] = ['all', 'last7days', 'last30days', 'last90days', 'custom'];
 
 export interface DateRangeBounds {

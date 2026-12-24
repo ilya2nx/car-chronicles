@@ -72,6 +72,7 @@ export function buildJournalRuleInsights(events: CarEvent[], input: StatsCalcula
 	const mileageKm: number = calculateMileageKm(scopedEvents);
 	const totalCost: number = sumCost(scopedEvents);
 	const washCost: number = sumCost(scopedEvents.filter((event: CarEvent) => event.eventTypeName === 'wash'));
+	const expenseCost: number = sumCost(scopedEvents.filter((event: CarEvent) => event.eventTypeName === 'expense'));
 	const serviceCost: number = sumCost(serviceEvents);
 	const refuelCost: number = sumCost(refuelEvents);
 	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(collectRefuelEvents(scopedEvents));
@@ -331,7 +332,7 @@ export function buildJournalRuleInsights(events: CarEvent[], input: StatsCalcula
 				'info',
 				'low',
 				`За период потрачено ${formatMoney(totalCost, input.currency, 0)}`,
-				`В среднем ${formatMoney(totalCost / Math.max(monthSpends.length, 1), input.currency, 0)} в месяц. Самая крупная статья — ${mainSpendCategory(refuelCost, washCost, serviceCost)}.`,
+				`В среднем ${formatMoney(totalCost / Math.max(monthSpends.length, 1), input.currency, 0)} в месяц. Самая крупная статья — ${mainSpendCategory(refuelCost, washCost, serviceCost, expenseCost)}.`,
 				'/tabs/stats'
 			)
 		);
@@ -513,7 +514,10 @@ function findFrequentServiceType(events: ServiceEvent[]): string {
 	return winner;
 }
 
-function mainSpendCategory(refuelCost: number, washCost: number, serviceCost: number): string {
+function mainSpendCategory(refuelCost: number, washCost: number, serviceCost: number, expenseCost: number): string {
+	if (expenseCost >= serviceCost && expenseCost >= washCost && expenseCost >= refuelCost && expenseCost > 0) {
+		return 'прочие расходы';
+	}
 	if (serviceCost >= refuelCost && serviceCost >= washCost && serviceCost > 0) {
 		return 'сервис';
 	}

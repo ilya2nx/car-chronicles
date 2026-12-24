@@ -25,12 +25,14 @@ import { RefuelEventFormComponent } from './forms/refuel-event-form/refuel-event
 import { PhotoEventFormComponent } from './forms/photo-event-form/photo-event-form.component';
 import { ServiceEventFormComponent } from './forms/service-event-form/service-event-form.component';
 import { WashEventFormComponent } from './forms/wash-event-form/wash-event-form.component';
+import { ExpenseEventFormComponent } from './forms/expense-event-form/expense-event-form.component';
 
 const EVENT_TYPE_LABELS: Record<EventTypeName, string> = {
 	refuel: 'Заправка',
 	photo: 'Фото',
 	service: 'Техобслуживание',
 	wash: 'Мойка',
+	expense: 'Расход',
 };
 
 @Component({
@@ -56,6 +58,7 @@ const EVENT_TYPE_LABELS: Record<EventTypeName, string> = {
 		PhotoEventFormComponent,
 		ServiceEventFormComponent,
 		WashEventFormComponent,
+		ExpenseEventFormComponent,
 	],
 })
 export class AddEventPage implements OnInit {
