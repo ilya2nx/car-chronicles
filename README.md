@@ -4,7 +4,7 @@ PWA для цифровой истории автомобиля: гараж, с�
 
 Бета: [https://ilya2nx.github.io/car-chronicles/](https://ilya2nx.github.io/car-chronicles/). Выкладка описана в [front/docs/deploy.md](front/docs/deploy.md).
 
-Рабочий репозиторий — публичный [ilya2nx/car-chronicles](https://github.com/ilya2nx/car-chronicles), ветка `main`. Архив с полной историей остаётся приватным: [ilya2nx/car-chronicles-private](https://github.com/ilya2nx/car-chronicles-private).
+Рабочий репозиторий — публичный [ilya2nx/car-chronicles](https://github.com/ilya2nx/car-chronicles). Разработка идёт в ветке `dev`, на GitHub Pages выкладывается только `main`. Архив с полной историей остаётся приватным: [ilya2nx/car-chronicles-private](https://github.com/ilya2nx/car-chronicles-private).
 
 ## Локальный запуск
 

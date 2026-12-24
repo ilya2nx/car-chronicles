@@ -155,7 +155,7 @@ Tab-bar: **Гараж · Лента · Статистика · Профиль** 
 
 ### 2.5 PWA и production
 
-Сделано: `@angular/pwa`, manifest `Car Chronicles`, иконки 72–512 и maskable, apple-touch-icon, service worker только в production. Кэшируются оболочка и статика. Запросы журнала к Supabase не кэшируются. Production-сборка ходит в тот же публичный Supabase-проект. Бета открыта на GitHub Pages: `https://ilya2nx.github.io/car-chronicles/`. Параметры выкладки в [docs/deploy.md](docs/deploy.md).
+Сделано: `@angular/pwa`, manifest `Car Chronicles`, иконки 72–512 и maskable, apple-touch-icon, service worker только в production. Кэшируются оболочка и статика. Запросы журнала к Supabase не кэшируются. Production-сборка ходит в тот же публичный Supabase-проект. Бета открыта на GitHub Pages: `https://ilya2nx.github.io/car-chronicles/`. Разработка идёт в `dev`, на Pages выкладывается только `main`. Сборка кладёт статику в `front/www`, эту папку публикует GitHub Actions. Параметры выкладки в [docs/deploy.md](docs/deploy.md).
 
 Ещё нет: свой домен. Для первой беты он не обязателен.
 
