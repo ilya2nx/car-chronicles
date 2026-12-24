@@ -3,6 +3,8 @@ import type { DistanceUnit } from '../../models/settings.model';
 import { formatDistance } from '../../utils/units-format.util';
 import { getExpenseCategoryLabel } from '../../utils/expense-category.util';
 
+export { getEventCardDateTime } from '../../utils/event-feed.util';
+
 const EVENT_ICON_MAP: Record<EventTypeName, string> = {
 	refuel: 'flash',
 	photo: 'camera',
@@ -60,21 +62,6 @@ export function getEventOdometerLabel(event: CarEvent, unit: DistanceUnit): stri
 		return null;
 	}
 	return formatDistance(event.odometer, unit);
-}
-
-/**
- * Дата карточки: календарный день события и время добавления записи.
- */
-export function getEventCardDateTime(eventDate: Date, createdAt: Date): Date {
-	return new Date(
-		eventDate.getFullYear(),
-		eventDate.getMonth(),
-		eventDate.getDate(),
-		createdAt.getHours(),
-		createdAt.getMinutes(),
-		createdAt.getSeconds(),
-		createdAt.getMilliseconds()
-	);
 }
 
 /**

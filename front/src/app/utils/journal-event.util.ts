@@ -1,8 +1,8 @@
 import type { Car } from '../models/car.model';
-import type { CarEvent, EventTypeName } from '../models/event.model';
+import type { CarEvent, EventType, EventTypeName } from '../models/event.model';
 import type { JournalFeedEvent, QueuedEventCreate } from '../models/journal-store.model';
 import type { CarReminder } from '../models/reminder.model';
-import type { EventType } from '../models/event.model';
+import { sortEventsForFeed } from './event-feed.util';
 
 interface StoredCar {
 	id: string;
@@ -231,9 +231,7 @@ export function mergeEventsWithQueue(
 ): JournalFeedEvent[] {
 	const queuedIds: Set<string> = new Set(queuedEvents.map((event: JournalFeedEvent) => event.id));
 	const withoutQueued: JournalFeedEvent[] = baseEvents.filter((event: JournalFeedEvent) => !queuedIds.has(event.id));
-	return [...queuedEvents, ...withoutQueued].sort(
-		(left: JournalFeedEvent, right: JournalFeedEvent) => right.date.getTime() - left.date.getTime()
-	);
+	return sortEventsForFeed([...queuedEvents, ...withoutQueued]);
 }
 
 export function isLocalOnlyEvent(event: CarEvent): boolean {

@@ -6,7 +6,7 @@ import { EMPTY, of } from 'rxjs';
 import { catchError, mergeMap, tap } from 'rxjs/operators';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
-import { formOdometerToKilometers, parseNum } from '../event-form.util';
+import { eventFormIsoDateToDate, formOdometerToKilometers, parseNum, toEventFormIsoDate } from '../event-form.util';
 import { PhotoCaptureService } from '../../../../../services/photo-capture.service';
 import { SettingsService } from '../../../../../services/settings.service';
 import { getCurrencySymbol, getDistanceUnitLabel, kilometersToDisplay } from '../../../../../utils/units-format.util';
@@ -30,7 +30,7 @@ export class ServiceEventFormComponent implements OnInit {
 	readonly payloadChange = output<EventFormPayloadChange>();
 
 	form: FormGroup = this.fb.nonNullable.group({
-		eventDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+		eventDate: [toEventFormIsoDate(), [Validators.required]],
 		serviceType: ['', [Validators.required]],
 		cost: [null as number | null, [Validators.min(0)]],
 		odometer: [null as number | null, [Validators.min(0)]],
@@ -59,7 +59,7 @@ export class ServiceEventFormComponent implements OnInit {
 			}
 			this.storedOdometerKm = init.odometer ?? null;
 			this.form.patchValue({
-				eventDate: init.date.toISOString().slice(0, 10),
+				eventDate: toEventFormIsoDate(init.date),
 				serviceType: init.metadata.serviceType,
 				cost: init.cost ?? null,
 				odometer:
@@ -114,7 +114,7 @@ export class ServiceEventFormComponent implements OnInit {
 	private emitPayload(): void {
 		const raw: Record<string, unknown> = this.form.getRawValue() as Record<string, unknown>;
 		const dateStr: string = raw['eventDate'] as string;
-		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+		const date: Date = eventFormIsoDateToDate(dateStr);
 		const notes: string | null = (raw['notes'] as string)?.trim() || null;
 		const cost: number | null = parseNum(raw['cost'] as number) ?? null;
 		const odometer: number | null = formOdometerToKilometers(

@@ -20,7 +20,7 @@ import {
 } from '@ionic/angular/standalone';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
-import { formOdometerToKilometers, parseNum } from '../event-form.util';
+import { eventFormIsoDateToDate, formOdometerToKilometers, parseNum, toEventFormIsoDate } from '../event-form.util';
 import { SettingsService } from '../../../../../services/settings.service';
 import {
 	formatDistance,
@@ -71,7 +71,7 @@ export class RefuelEventFormComponent implements OnInit {
 
 	readonly form: FormGroup = this.fb.nonNullable.group(
 		{
-			date: [new Date().toISOString().slice(0, 10), [Validators.required]],
+			date: [toEventFormIsoDate(), [Validators.required]],
 			liters: [null as number | null, [Validators.required, Validators.min(0.01)]],
 			pricePerLiter: [null as number | null, [Validators.min(0.01)]],
 			totalCost: [null as number | null, [Validators.min(0.01)]],
@@ -149,7 +149,7 @@ export class RefuelEventFormComponent implements OnInit {
 			}
 			this.form.patchValue(
 				{
-					date: init.date.toISOString().slice(0, 10),
+					date: toEventFormIsoDate(init.date),
 					liters: initLiters,
 					pricePerLiter: initPrice,
 					totalCost: initTotal,
@@ -259,7 +259,7 @@ export class RefuelEventFormComponent implements OnInit {
 
 	private buildPayload(raw: Record<string, unknown>): EventFormPayload {
 		const dateStr: string = raw['date'] as string;
-		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+		const date: Date = eventFormIsoDateToDate(dateStr);
 		const odometer: number | null = formOdometerToKilometers(
 			raw['odometer'],
 			this.settings.distanceUnit(),

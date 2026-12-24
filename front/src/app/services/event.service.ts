@@ -24,6 +24,7 @@ import { StorageService, BUCKET_EVENTS } from './storage.service';
 import { getEventImageStoragePath } from './event-storage.util';
 import { JournalStoreService } from './journal-store.service';
 import { NetworkStatusService } from './network-status.service';
+import { sortEventsForFeed } from '../utils/event-feed.util';
 import { isNetworkFailure } from '../utils/network-error.util';
 import {
 	eventsMatchForSync,
@@ -334,7 +335,7 @@ export class EventService {
 			(event: JournalFeedEvent) => event.carId === carId
 		);
 		if (snapshot === null && cachedEvents.length === 0) {
-			const queuedOnly: JournalFeedEvent[] = await this.queuedEventsForUser(userId, carId);
+			const queuedOnly: JournalFeedEvent[] = sortEventsForFeed(await this.queuedEventsForUser(userId, carId));
 			if (queuedOnly.length > 0) {
 				return { data: queuedOnly, error: null };
 			}
@@ -379,7 +380,7 @@ export class EventService {
 		}
 		const snapshot: JournalSnapshot | null = await this.journalStore.loadSnapshot(userId);
 		if (snapshot === null) {
-			const queuedOnly: JournalFeedEvent[] = await this.queuedEventsForUser(userId, null);
+			const queuedOnly: JournalFeedEvent[] = sortEventsForFeed(await this.queuedEventsForUser(userId, null));
 			if (queuedOnly.length > 0) {
 				return { data: queuedOnly, error: null };
 			}
@@ -394,7 +395,7 @@ export class EventService {
 		baseEvents: JournalFeedEvent[]
 	): Promise<JournalFeedEvent[]> {
 		if (userId === null) {
-			return baseEvents;
+			return sortEventsForFeed(baseEvents);
 		}
 		const queuedEvents: JournalFeedEvent[] = await this.queuedEventsForUser(userId, carId);
 		return mergeEventsWithQueue(baseEvents, queuedEvents);

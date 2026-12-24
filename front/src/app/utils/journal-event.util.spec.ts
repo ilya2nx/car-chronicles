@@ -1,5 +1,6 @@
+import type { RefuelEvent } from '../models/event.model';
+import type { JournalFeedEvent, QueuedEventCreate } from '../models/journal-store.model';
 import { createRefuelEvent } from '../testing/event-fixtures';
-import type { QueuedEventCreate } from '../models/journal-store.model';
 import { eventsMatchForSync, mergeEventsWithQueue, queuedEventToCarEvent } from './journal-event.util';
 
 describe('journal-event.util', () => {
@@ -16,6 +17,24 @@ describe('journal-event.util', () => {
 
 		expect(merged.map((event) => event.id)).toEqual(['same-id', 'server-2']);
 		expect(merged[0].syncStatus).toBe('pending');
+	});
+
+	it('orders merged same-day events by createdAt, newest first', () => {
+		const sameDay: Date = new Date(2026, 11, 24, 12, 0, 0);
+		const older: RefuelEvent = createRefuelEvent({
+			id: 'older',
+			date: sameDay,
+			createdAt: new Date(2026, 11, 24, 22, 14, 0),
+		});
+		const newer: RefuelEvent = createRefuelEvent({
+			id: 'newer',
+			date: sameDay,
+			createdAt: new Date(2026, 11, 24, 22, 56, 0),
+		});
+
+		const merged: JournalFeedEvent[] = mergeEventsWithQueue([older, newer], []);
+
+		expect(merged.map((event: JournalFeedEvent) => event.id)).toEqual(['newer', 'older']);
 	});
 
 	it('builds a pending refuel from the queue item', () => {

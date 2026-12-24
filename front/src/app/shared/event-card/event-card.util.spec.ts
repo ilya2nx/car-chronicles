@@ -1,3 +1,4 @@
+import type { CarEvent } from '../../models/event.model';
 import {
 	createExpenseEvent,
 	createPhotoEvent,
@@ -5,6 +6,7 @@ import {
 	createServiceEvent,
 	createWashEvent,
 } from '../../testing/event-fixtures';
+import { sortEventsForFeed } from '../../utils/event-feed.util';
 import { formatDistance } from '../../utils/units-format.util';
 import {
 	getEventCardDateTime,
@@ -72,6 +74,46 @@ describe('event-card.util', () => {
 		expect(cardDate.getDate()).toBe(20);
 		expect(cardDate.getHours()).toBe(22);
 		expect(cardDate.getMinutes()).toBe(54);
+	});
+
+	it('sorts same-day events by the time shown on the card, newest first', () => {
+		const sameDay: Date = new Date(2026, 11, 24, 12, 0, 0);
+		const earlier: CarEvent = createWashEvent({
+			id: 'wash-early',
+			date: sameDay,
+			createdAt: new Date(2026, 11, 24, 22, 14, 0),
+		});
+		const later: CarEvent = createRefuelEvent({
+			id: 'refuel-late',
+			date: sameDay,
+			createdAt: new Date(2026, 11, 24, 22, 56, 0),
+		});
+		const middle: CarEvent = createServiceEvent({
+			id: 'service-mid',
+			date: sameDay,
+			createdAt: new Date(2026, 11, 24, 22, 24, 0),
+		});
+
+		const sorted: CarEvent[] = sortEventsForFeed([earlier, later, middle]);
+
+		expect(sorted.map((event: CarEvent) => event.id)).toEqual(['refuel-late', 'service-mid', 'wash-early']);
+	});
+
+	it('puts a later calendar day above an earlier day even if the clock time is earlier', () => {
+		const laterDay: CarEvent = createRefuelEvent({
+			id: 'later-day',
+			date: new Date(2026, 11, 25, 12, 0, 0),
+			createdAt: new Date(2026, 11, 25, 10, 0, 0),
+		});
+		const earlierDay: CarEvent = createWashEvent({
+			id: 'earlier-day',
+			date: new Date(2026, 11, 24, 12, 0, 0),
+			createdAt: new Date(2026, 11, 24, 22, 56, 0),
+		});
+
+		const sorted: CarEvent[] = sortEventsForFeed([earlierDay, laterDay]);
+
+		expect(sorted.map((event: CarEvent) => event.id)).toEqual(['later-day', 'earlier-day']);
 	});
 
 	it('formats odometer when the event has mileage', () => {
