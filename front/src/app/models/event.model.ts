@@ -17,6 +17,8 @@ export interface RefuelEvent extends BaseEvent {
 	metadata: {
 		liters: number;
 		pricePerLiter?: number | null;
+		fullTank?: boolean;
+		missedFillUp?: boolean;
 	};
 }
 

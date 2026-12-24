@@ -8,6 +8,12 @@ import {
 	type StatsPeriod,
 	type VehicleStats,
 } from '../models/stats.model';
+import {
+	averageLitersPer100Km,
+	buildValidFuelIntervals,
+	collectRefuelEvents,
+	type FuelConsumptionInterval,
+} from './fuel-consumption.util';
 import { kilometersToDisplay } from './units-format.util';
 
 interface DateRangeBounds {
@@ -28,6 +34,7 @@ export function calculateVehicleStats(events: CarEvent[], input: StatsCalculatio
 	const refuelSpent: number = refuelEvents.reduce((sum: number, event: RefuelEvent) => sum + (event.cost ?? 0), 0);
 	const mileageKm: number = calculateMileageKm(scopedEvents);
 	const mileageDisplay: number = kilometersToDisplay(mileageKm, input.distanceUnit);
+	const fuelIntervals: FuelConsumptionInterval[] = buildValidFuelIntervals(refuelEvents);
 
 	return {
 		currency: input.currency,
@@ -42,7 +49,7 @@ export function calculateVehicleStats(events: CarEvent[], input: StatsCalculatio
 		mileageDisplay,
 		eventCount: scopedEvents.length,
 		mostExpensiveMonth: findMostExpensiveMonth(scopedEvents),
-		litersPer100Km: mileageKm > 0 && totalLiters > 0 ? (totalLiters / mileageKm) * 100 : null,
+		litersPer100Km: averageLitersPer100Km(fuelIntervals),
 		costPerDistanceUnit: mileageDisplay > 0 ? totalSpent / mileageDisplay : null,
 		frequentServiceType: findFrequentServiceType(scopedEvents),
 	};
@@ -150,37 +157,14 @@ export function buildEventTypeShareSeries(events: CarEvent[], input: StatsCalcul
 }
 
 /**
- * Расход л/100 км между соседними заправками с одометром.
- * Берутся литры второй заправки и положительная дистанция между показаниями.
+ * Расход л/100 км по годным интервалам от полного бака до следующего полного бака.
  */
 export function buildFuelConsumptionSeries(events: CarEvent[], input: StatsCalculationInput): StatsChartPoint[] {
 	const scopedEvents: CarEvent[] = filterEventsForStats(events, input);
-	const refuels: RefuelEvent[] = scopedEvents.filter(isRefuelEvent).filter((event: RefuelEvent) => {
-		return event.odometer !== null && event.odometer !== undefined;
-	});
-	refuels.sort((left: RefuelEvent, right: RefuelEvent) => {
-		const dateDifference: number = left.date.getTime() - right.date.getTime();
-		if (dateDifference !== 0) {
-			return dateDifference;
-		}
-		return (left.odometer ?? 0) - (right.odometer ?? 0);
-	});
-
-	const points: StatsChartPoint[] = [];
-	for (let index = 1; index < refuels.length; index += 1) {
-		const previousRefuel: RefuelEvent = refuels[index - 1];
-		const currentRefuel: RefuelEvent = refuels[index];
-		const distanceKm: number = (currentRefuel.odometer ?? 0) - (previousRefuel.odometer ?? 0);
-		if (distanceKm <= 0) {
-			continue;
-		}
-		points.push({
-			label: currentRefuel.date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }),
-			value: (currentRefuel.metadata.liters / distanceKm) * 100,
-		});
-	}
-
-	return points;
+	return buildValidFuelIntervals(collectRefuelEvents(scopedEvents)).map((interval: FuelConsumptionInterval) => ({
+		label: interval.dateTo.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }),
+		value: interval.litersPer100Km,
+	}));
 }
 
 export function filterEventsForStats(events: CarEvent[], input: StatsCalculationInput): CarEvent[] {

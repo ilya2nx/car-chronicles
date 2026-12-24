@@ -1,7 +1,7 @@
 import { Component, inject, signal, output, input, OnInit, DestroyRef } from '@angular/core';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { IonItem, IonLabel, IonList, IonInput, IonTextarea } from '@ionic/angular/standalone';
+import { IonItem, IonLabel, IonList, IonInput, IonTextarea, IonToggle } from '@ionic/angular/standalone';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
 import { formOdometerToKilometers, parseNum } from '../event-form.util';
@@ -16,7 +16,7 @@ import {
 @Component({
 	selector: 'app-refuel-event-form',
 	standalone: true,
-	imports: [ReactiveFormsModule, IonItem, IonLabel, IonList, IonInput, IonTextarea],
+	imports: [ReactiveFormsModule, IonItem, IonLabel, IonList, IonInput, IonTextarea, IonToggle],
 	templateUrl: './refuel-event-form.component.html',
 	styleUrls: ['./refuel-event-form.component.scss'],
 })
@@ -36,6 +36,8 @@ export class RefuelEventFormComponent implements OnInit {
 		liters: [null as number | null, [Validators.required, Validators.min(0.01)]],
 		pricePerLiter: [null as number | null, [Validators.min(0)]],
 		odometer: [null as number | null, [Validators.min(0)]],
+		fullTank: [true],
+		missedFillUp: [false],
 		notes: [''],
 	});
 
@@ -67,6 +69,8 @@ export class RefuelEventFormComponent implements OnInit {
 					init.odometer !== null && init.odometer !== undefined
 						? kilometersToDisplay(init.odometer, this.settings.distanceUnit())
 						: null,
+				fullTank: init.metadata.fullTank !== false,
+				missedFillUp: init.metadata.missedFillUp === true,
 				notes: init.notes ?? '',
 			});
 		}
@@ -104,6 +108,8 @@ export class RefuelEventFormComponent implements OnInit {
 		const liters: number | undefined = parseNum(raw['liters'] as number);
 		const pricePerLiter: number | undefined = parseNum(raw['pricePerLiter'] as number);
 		const cost: number | null = liters !== undefined && pricePerLiter !== undefined ? liters * pricePerLiter : null;
+		const fullTank: boolean = raw['fullTank'] === true;
+		const missedFillUp: boolean = raw['missedFillUp'] === true;
 		return {
 			date,
 			odometer,
@@ -112,6 +118,8 @@ export class RefuelEventFormComponent implements OnInit {
 			metadata: {
 				liters: liters ?? 0,
 				pricePerLiter: pricePerLiter ?? undefined,
+				fullTank,
+				missedFillUp,
 			},
 		};
 	}

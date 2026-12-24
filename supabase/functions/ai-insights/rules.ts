@@ -27,6 +27,8 @@ export interface RuleJournalEvent {
 	type: string;
 	liters: number | null;
 	pricePerLiter: number | null;
+	fullTank: boolean | null;
+	missedFillUp: boolean;
 	serviceType: string;
 }
 
@@ -91,7 +93,7 @@ export function buildRuleInsights(input: RuleInsightsInput): PublicInsight[] {
 	const washCost: number = sumCost(scopedEvents.filter((event: RuleJournalEvent) => event.type === 'wash'));
 	const serviceCost: number = sumCost(serviceEvents);
 	const refuelCost: number = sumCost(refuelEvents);
-	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(refuelsWithOdometer);
+	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(refuelEvents);
 	const plausibleIntervals: ConsumptionInterval[] = intervals.filter(isPlausibleInterval);
 
 	if (refuelEvents.length < 2) {
@@ -444,27 +446,72 @@ function findOdometerRollback(events: RuleJournalEvent[]): RuleJournalEvent | nu
 	return null;
 }
 
+function isFullTank(event: RuleJournalEvent): boolean {
+	return event.fullTank !== false;
+}
+
 function buildConsumptionIntervals(refuels: RuleJournalEvent[]): ConsumptionInterval[] {
 	const sortedRefuels: RuleJournalEvent[] = [...refuels].sort(compareByDate);
 	const intervals: ConsumptionInterval[] = [];
-	for (let index = 1; index < sortedRefuels.length; index += 1) {
-		const previousRefuel: RuleJournalEvent = sortedRefuels[index - 1];
-		const currentRefuel: RuleJournalEvent = sortedRefuels[index];
-		const distanceKm: number = (currentRefuel.odometer ?? 0) - (previousRefuel.odometer ?? 0);
-		if (distanceKm <= 0 || currentRefuel.liters === null) {
+	let startRefuel: RuleJournalEvent | null = null;
+	let intervalLiters: number = 0;
+	let intervalMissed: boolean = false;
+
+	for (const refuel of sortedRefuels) {
+		if (startRefuel === null) {
+			if (isFullTank(refuel) && hasOdometer(refuel)) {
+				startRefuel = refuel;
+				intervalLiters = 0;
+				intervalMissed = false;
+			}
 			continue;
 		}
-		intervals.push({
-			dateFrom: previousRefuel.date,
-			dateTo: currentRefuel.date,
-			litersPer100Km: (currentRefuel.liters / distanceKm) * 100,
-		});
+
+		intervalLiters += refuel.liters ?? 0;
+		if (refuel.missedFillUp) {
+			intervalMissed = true;
+		}
+
+		if (!isFullTank(refuel)) {
+			continue;
+		}
+
+		if (!hasOdometer(refuel)) {
+			startRefuel = null;
+			intervalLiters = 0;
+			intervalMissed = false;
+			continue;
+		}
+
+		const distanceKm: number = (refuel.odometer ?? 0) - (startRefuel.odometer ?? 0);
+		if (!intervalMissed && distanceKm > 0 && intervalLiters > 0) {
+			intervals.push({
+				dateFrom: startRefuel.date,
+				dateTo: refuel.date,
+				litersPer100Km: (intervalLiters / distanceKm) * 100,
+			});
+		}
+
+		startRefuel = refuel;
+		intervalLiters = 0;
+		intervalMissed = false;
 	}
+
 	return intervals;
 }
 
 function isPlausibleInterval(interval: ConsumptionInterval): boolean {
 	return interval.litersPer100Km >= MIN_PLAUSIBLE_CONSUMPTION && interval.litersPer100Km <= MAX_PLAUSIBLE_CONSUMPTION;
+}
+
+/** Средний расход по годным интервалам полного бака. */
+export function averageHonestLitersPer100Km(events: RuleJournalEvent[]): number | null {
+	const refuels: RuleJournalEvent[] = events.filter((event: RuleJournalEvent) => event.type === 'refuel');
+	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(refuels);
+	if (intervals.length === 0) {
+		return null;
+	}
+	return average(intervals.map((interval: ConsumptionInterval) => interval.litersPer100Km));
 }
 
 function filterByPeriod(events: RuleJournalEvent[], input: RuleInsightsInput, now: Date): RuleJournalEvent[] {

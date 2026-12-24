@@ -107,6 +107,12 @@
 					</ion-card>
 				}
 			</div>
+			@if (stats().litersPer100Km === null) {
+				<p class="stats-consumption-hint">
+					Расход считается между полными баками с пробегом. Если бака не хватает, заправка неполная или
+					отмечен пропуск, точная цифра не показывается.
+				</p>
+			}
 			<div class="stats-charts">
 				<app-stats-line-chart
 					title="Расходы по месяцам"
@@ -137,7 +143,7 @@
 					title="Расход топлива"
 					[points]="fuelConsumptionSeries()"
 					valueKind="consumption"
-					emptyMessage="Мало заправок с пробегом, чтобы построить расход топлива."
+					emptyMessage="Нужны две полные заправки с пробегом без пропуска, чтобы построить расход топлива."
 				/>
 			</div>
 		}

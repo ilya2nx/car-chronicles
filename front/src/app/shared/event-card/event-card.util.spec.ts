@@ -12,6 +12,9 @@ describe('event-card.util', () => {
 
 	it('builds a short description for each event type', () => {
 		expect(getEventDescription(createRefuelEvent())).toBe('Заправка • 40 л');
+		expect(
+			getEventDescription(createRefuelEvent({ metadata: { liters: 20, fullTank: false, missedFillUp: true } }))
+		).toBe('Заправка • 20 л • неполный бак • пропуск');
 		expect(getEventDescription(createRefuelEvent({ metadata: { liters: undefined as unknown as number } }))).toBe(
 			'Заправка'
 		);

@@ -23,7 +23,17 @@ export function getEventDescription(event: CarEvent): string {
 	switch (event.eventTypeName) {
 		case 'refuel': {
 			const liters = event.metadata?.liters;
-			return typeof liters === 'number' ? `Заправка • ${liters} л` : 'Заправка';
+			if (typeof liters !== 'number') {
+				return 'Заправка';
+			}
+			const parts: string[] = [`Заправка • ${liters} л`];
+			if (event.metadata.fullTank === false) {
+				parts.push('неполный бак');
+			}
+			if (event.metadata.missedFillUp === true) {
+				parts.push('пропуск');
+			}
+			return parts.join(' • ');
 		}
 		case 'photo':
 			return event.notes?.trim() || 'Фото';

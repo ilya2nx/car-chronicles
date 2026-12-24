@@ -2,6 +2,7 @@ import type { CarEvent, RefuelEvent, ServiceEvent } from '../models/event.model'
 import type { AiInsight, AiInsightPriority, AiInsightType } from '../models/ai-insight.model';
 import type { CurrencyCode, DistanceUnit } from '../models/settings.model';
 import type { StatsCalculationInput } from '../models/stats.model';
+import { buildValidFuelIntervals, collectRefuelEvents, type FuelConsumptionInterval } from './fuel-consumption.util';
 import { filterEventsForStats, getStatsDateRange } from './stats.util';
 import { formatDistance, formatMoney, getDistanceUnitLabel, KILOMETERS_PER_MILE } from './units-format.util';
 
@@ -73,7 +74,7 @@ export function buildJournalRuleInsights(events: CarEvent[], input: StatsCalcula
 	const washCost: number = sumCost(scopedEvents.filter((event: CarEvent) => event.eventTypeName === 'wash'));
 	const serviceCost: number = sumCost(serviceEvents);
 	const refuelCost: number = sumCost(refuelEvents);
-	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(refuelsWithOdometer);
+	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(collectRefuelEvents(scopedEvents));
 	const plausibleIntervals: ConsumptionInterval[] = intervals.filter(isPlausibleInterval);
 
 	if (refuelEvents.length < 2) {
@@ -446,22 +447,11 @@ function findOdometerRollback(events: CarEvent[]): CarEvent | null {
 }
 
 function buildConsumptionIntervals(refuels: RefuelEvent[]): ConsumptionInterval[] {
-	const sortedRefuels: RefuelEvent[] = [...refuels].sort(compareByDate);
-	const intervals: ConsumptionInterval[] = [];
-	for (let index = 1; index < sortedRefuels.length; index += 1) {
-		const previousRefuel: RefuelEvent = sortedRefuels[index - 1];
-		const currentRefuel: RefuelEvent = sortedRefuels[index];
-		const distanceKm: number = (currentRefuel.odometer ?? 0) - (previousRefuel.odometer ?? 0);
-		if (distanceKm <= 0) {
-			continue;
-		}
-		intervals.push({
-			dateFrom: previousRefuel.date,
-			dateTo: currentRefuel.date,
-			litersPer100Km: (currentRefuel.metadata.liters / distanceKm) * 100,
-		});
-	}
-	return intervals;
+	return buildValidFuelIntervals(refuels).map((interval: FuelConsumptionInterval) => ({
+		dateFrom: interval.dateFrom,
+		dateTo: interval.dateTo,
+		litersPer100Km: interval.litersPer100Km,
+	}));
 }
 
 function isPlausibleInterval(interval: ConsumptionInterval): boolean {

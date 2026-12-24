@@ -22,7 +22,7 @@ describe('EventService', () => {
 		odometer: 12000,
 		notes: null,
 		cost: 2500,
-		metadata: { liters: 40, price_per_liter: 62.5 },
+		metadata: { liters: 40, price_per_liter: 62.5, full_tank: false, missed_fill_up: true },
 		created_at: '2026-03-15T12:00:00.000Z',
 		event_types: { name: 'refuel' },
 	};
@@ -84,6 +84,8 @@ describe('EventService', () => {
 		if (result.data[0].eventTypeName === 'refuel') {
 			expect(result.data[0].metadata.liters).toBe(40);
 			expect(result.data[0].metadata.pricePerLiter).toBe(62.5);
+			expect(result.data[0].metadata.fullTank).toBeFalse();
+			expect(result.data[0].metadata.missedFillUp).toBeTrue();
 		}
 	});
 

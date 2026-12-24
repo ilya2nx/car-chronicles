@@ -43,6 +43,8 @@ function mapEventFromDb(row: CarEventRow, eventTypeName: EventTypeName): CarEven
 				metadata: {
 					liters: (metadata['liters'] as number) ?? 0,
 					pricePerLiter: (metadata['price_per_liter'] as number) ?? undefined,
+					fullTank: readOptionalBoolean(metadata['full_tank']),
+					missedFillUp: readOptionalBoolean(metadata['missed_fill_up']),
 				},
 			};
 		case 'photo':
@@ -74,6 +76,10 @@ function mapEventFromDb(row: CarEventRow, eventTypeName: EventTypeName): CarEven
 		default:
 			return { ...base, eventTypeName: 'refuel', metadata: { liters: 0 } };
 	}
+}
+
+function readOptionalBoolean(value: unknown): boolean | undefined {
+	return typeof value === 'boolean' ? value : undefined;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -308,6 +314,8 @@ export class EventService {
 			case 'refuel':
 				if (meta['liters'] !== undefined) db['liters'] = meta['liters'];
 				if (meta['pricePerLiter'] !== undefined) db['price_per_liter'] = meta['pricePerLiter'];
+				if (typeof meta['fullTank'] === 'boolean') db['full_tank'] = meta['fullTank'];
+				if (typeof meta['missedFillUp'] === 'boolean') db['missed_fill_up'] = meta['missedFillUp'];
 				break;
 			case 'photo':
 				if (meta['imageUrl'] !== undefined) db['image_url'] = meta['imageUrl'];

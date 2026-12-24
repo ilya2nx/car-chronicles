@@ -136,7 +136,7 @@ describe('stats.util', () => {
 		expect(stats.averagePricePerLiter).toBeCloseTo(6500 / 90);
 		expect(stats.mileageKm).toBe(1000);
 		expect(stats.mileageDisplay).toBe(1000);
-		expect(stats.litersPer100Km).toBeCloseTo(9);
+		expect(stats.litersPer100Km).toBeCloseTo(5);
 		expect(stats.costPerDistanceUnit).toBeCloseTo(15.8);
 		expect(stats.averageMonthlySpend).toBeCloseTo(15800 / 3);
 		expect(stats.monthlyOwnershipCost).toBe(stats.averageMonthlySpend);
@@ -250,7 +250,7 @@ describe('stats.util', () => {
 		]);
 	});
 
-	it('builds fuel consumption between consecutive refuels with odometer', () => {
+	it('builds fuel consumption between full tanks with odometer', () => {
 		const events: CarEvent[] = [
 			createRefuel({
 				id: 'first',
@@ -266,16 +266,16 @@ describe('stats.util', () => {
 				metadata: { liters: 50 },
 			}),
 			createRefuel({
-				id: 'no-odometer',
+				id: 'partial',
 				date: new Date(2026, 11, 8),
-				odometer: null,
-				metadata: { liters: 30 },
+				odometer: 100700,
+				metadata: { liters: 20, fullTank: false },
 			}),
 			createRefuel({
 				id: 'third',
 				date: new Date(2026, 11, 15),
 				odometer: 101000,
-				metadata: { liters: 45 },
+				metadata: { liters: 25 },
 			}),
 		];
 
@@ -284,6 +284,26 @@ describe('stats.util', () => {
 		expect(series.length).toBe(2);
 		expect(series[0].value).toBeCloseTo(10);
 		expect(series[1].value).toBeCloseTo(9);
+	});
+
+	it('skips a fuel interval after a missed fill-up', () => {
+		const events: CarEvent[] = [
+			createRefuel({
+				id: 'first',
+				date: new Date(2026, 10, 1),
+				odometer: 100000,
+				metadata: { liters: 40 },
+			}),
+			createRefuel({
+				id: 'missed',
+				date: new Date(2026, 11, 1),
+				odometer: 100500,
+				metadata: { liters: 50, missedFillUp: true },
+			}),
+		];
+
+		expect(buildFuelConsumptionSeries(events, createInput())).toEqual([]);
+		expect(calculateVehicleStats(events, createInput()).litersPer100Km).toBeNull();
 	});
 
 	it('returns an empty fuel series when refuels have no positive distance', () => {

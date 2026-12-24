@@ -77,7 +77,7 @@ create table if not exists public.car_events (
 
 | `event_types.name` | Поля в `metadata` |
 |--------------------|-------------------|
-| `refuel` | `liters`, `price_per_liter` |
+| `refuel` | `liters`, `price_per_liter`, `full_tank` (bool, нет ключа = полный бак), `missed_fill_up` (bool, нет ключа = пропуска не было) |
 | `photo` | `image_url` |
 | `wash` | `wash_type` (`self` \| `automatic`), опц. `image_url` |
 | `service` | `service_type`, опц. `parts_cost` |
