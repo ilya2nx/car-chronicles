@@ -1,0 +1,11 @@
+:host {
+	display: block;
+
+	ion-content {
+		--padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+ion-button + ion-button {
+	margin-top: 12px;
+}

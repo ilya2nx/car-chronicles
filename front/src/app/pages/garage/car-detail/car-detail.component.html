@@ -91,6 +91,58 @@
 				}
 			</ion-list>
 
+			<section class="reminders" aria-labelledby="reminders-title">
+				<h2 id="reminders-title" class="reminders-title">Сроки</h2>
+				@if (remindersLoading()) {
+					<div class="reminders-loading">
+						<ion-spinner name="crescent"></ion-spinner>
+					</div>
+				} @else if (remindersError()) {
+					<ion-item lines="none">
+						<ion-label color="danger">{{ remindersError() }}</ion-label>
+					</ion-item>
+				} @else if (sortedReminders().length === 0) {
+					<app-empty-state
+						iconName="alarm-outline"
+						title="Сроков пока нет"
+						description="Добавьте масло, ОСАГО или другую работу — ближайший срок появится в гараже."
+						[compact]="true"
+					/>
+				} @else {
+					<ion-list class="reminders-list">
+						@for (reminder of sortedReminders(); track reminder.id) {
+							<ion-item button detail="false" (click)="openEditReminderModal(reminder)">
+								<ion-icon
+									[name]="
+										reminder.kind === 'document' ? 'document-text-outline' : 'construct-outline'
+									"
+									slot="start"
+									aria-hidden="true"
+								></ion-icon>
+								<ion-label class="ion-text-wrap">
+									<h3>{{ reminder.title }}</h3>
+									<p>{{ kindLabels[reminder.kind] }} · {{ reminderDueLabel(reminder) }}</p>
+									<p>
+										<ion-note
+											[color]="reminderStatus(reminder) === 'overdue' ? 'danger' : 'medium'"
+										>
+											{{ statusLabels[reminderStatus(reminder)] }}
+										</ion-note>
+									</p>
+									<ion-button
+										fill="outline"
+										(click)="$event.stopPropagation(); completeReminder(reminder)"
+									>
+										Сделано
+									</ion-button>
+								</ion-label>
+							</ion-item>
+						}
+					</ion-list>
+				}
+				<ion-button expand="block" fill="outline" (click)="openAddReminderModal()">Добавить срок</ion-button>
+			</section>
+
 			<app-ai-insights [carId]="carId" [period]="insightsPeriod" [events]="events()" />
 
 			<div class="actions">

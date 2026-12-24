@@ -1,5 +1,9 @@
 :host {
 	display: block;
+
+	ion-content {
+		--padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+	}
 }
 
 // Шапка: только «Назад» и кнопки справа
@@ -66,6 +70,38 @@
 
 	.car-info {
 		margin-bottom: 24px;
+	}
+
+	.reminders {
+		margin-bottom: 24px;
+		padding-bottom: 8px;
+	}
+
+	.reminders app-empty-state {
+		display: block;
+		padding-inline-end: 56px;
+	}
+
+	.reminders-title {
+		font-size: 1.125rem;
+		font-weight: 600;
+		margin: 0 0 8px;
+	}
+
+	.reminders ion-button[expand='block'] {
+		margin-top: 12px;
+	}
+
+	.reminders-loading {
+		display: flex;
+		justify-content: center;
+		padding: 16px 0;
+	}
+
+	.reminders-list ion-button {
+		margin: 0;
+		flex-shrink: 0;
+		min-height: 44px;
 	}
 
 	.actions {

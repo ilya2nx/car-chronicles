@@ -33,6 +33,9 @@ import {
 	warningOutline,
 	informationCircleOutline,
 	checkmarkCircleOutline,
+	alarmOutline,
+	documentTextOutline,
+	checkmarkDoneOutline,
 } from 'ionicons/icons';
 
 import { routes } from './app/app.routes';
@@ -68,6 +71,9 @@ addIcons({
 	warningOutline,
 	informationCircleOutline,
 	checkmarkCircleOutline,
+	alarmOutline,
+	documentTextOutline,
+	checkmarkDoneOutline,
 });
 
 bootstrapApplication(AppComponent, {

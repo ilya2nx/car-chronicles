@@ -1,0 +1,75 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-buttons slot="start">
+			<ion-button (click)="dismissModal()">Отмена</ion-button>
+		</ion-buttons>
+		<ion-title>{{ isEditMode ? 'Срок' : 'Новый срок' }}</ion-title>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	<form (ngSubmit)="onSubmit()">
+		<ion-list lines="inset" class="form-list-group" [formGroup]="form">
+			<ion-item>
+				<ion-label position="stacked">Название *</ion-label>
+				<ion-input formControlName="title" placeholder="Замена масла или ОСАГО" maxlength="80"></ion-input>
+			</ion-item>
+			<ion-item>
+				<ion-label position="stacked">Вид *</ion-label>
+				<ion-select formControlName="kind" interface="action-sheet">
+					@for (option of kindOptions; track option.value) {
+						<ion-select-option [value]="option.value">{{ option.label }}</ion-select-option>
+					}
+				</ion-select>
+			</ion-item>
+			<ion-item>
+				<ion-label position="stacked">Дата</ion-label>
+				<ion-input formControlName="dueDate" type="date"></ion-input>
+			</ion-item>
+			<ion-item>
+				<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
+				<ion-input formControlName="dueOdometer" type="number" min="0" placeholder="0"></ion-input>
+			</ion-item>
+			<ion-item>
+				<ion-label position="stacked">Повтор через, месяцев</ion-label>
+				<ion-input formControlName="repeatMonths" type="number" min="1" placeholder="12"></ion-input>
+			</ion-item>
+			<ion-item>
+				<ion-label position="stacked">Повтор через, {{ distanceUnitLabel }}</ion-label>
+				<ion-input formControlName="repeatKm" type="number" min="1" placeholder="10000"></ion-input>
+			</ion-item>
+		</ion-list>
+
+		@if (form.touched && form.hasError('dueRequired')) {
+			<ion-item lines="none">
+				<ion-label class="ion-text-wrap" color="danger">Укажите дату или пробег</ion-label>
+			</ion-item>
+		}
+		@if (form.touched && form.hasError('repeatMonthsNeedDate')) {
+			<ion-item lines="none">
+				<ion-label class="ion-text-wrap" color="danger">Повтор по месяцам нужен вместе с датой</ion-label>
+			</ion-item>
+		}
+		@if (form.touched && form.hasError('repeatKmNeedOdometer')) {
+			<ion-item lines="none">
+				<ion-label class="ion-text-wrap" color="danger"
+					>Повтор по пробегу нужен вместе с пробегом срока</ion-label
+				>
+			</ion-item>
+		}
+		@if (errorMessage()) {
+			<ion-item lines="none">
+				<ion-label class="ion-text-wrap" color="danger">{{ errorMessage() }}</ion-label>
+			</ion-item>
+		}
+
+		<ion-button type="button" expand="block" [disabled]="!canSubmit" (click)="onSubmit()">
+			{{ isSaving() ? 'Сохранение...' : isEditMode ? 'Сохранить' : 'Добавить срок' }}
+		</ion-button>
+		@if (isEditMode) {
+			<ion-button type="button" expand="block" fill="outline" color="danger" (click)="confirmDelete()">
+				Удалить срок
+			</ion-button>
+		}
+	</form>
+</ion-content>

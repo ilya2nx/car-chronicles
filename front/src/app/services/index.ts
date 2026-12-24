@@ -3,6 +3,7 @@ export { AuthService } from './auth.service';
 export { PhotoCaptureService, type PhotoCaptureOptions } from './photo-capture.service';
 export { CarService } from './car.service';
 export { EventService } from './event.service';
+export { ReminderService } from './reminder.service';
 export { ExportService, type ExportFormat, type ExportPayload } from './export.service';
 export { ProfileService } from './profile.service';
 export { SettingsService } from './settings.service';
