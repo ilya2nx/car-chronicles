@@ -2,6 +2,8 @@ import { Component, DestroyRef, inject, signal, computed, OnInit, input } from '
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { take } from 'rxjs/operators';
 import {
 	IonHeader,
 	IonToolbar,
@@ -16,9 +18,11 @@ import {
 	IonIcon,
 	ModalController,
 } from '@ionic/angular/standalone';
+import { CarService } from '../../../services/car.service';
 import { EventService } from '../../../services/event.service';
 import { StorageService, BUCKET_EVENTS } from '../../../services/storage.service';
 import { getEventsBucketPathFromPublicUrl, getEventImageStoragePath } from '../../../services/event-storage.util';
+import { getCurrentOdometerKm } from '../../../utils/reminder.util';
 import type { EventTypeName, EventType, CreateEventDto, CarEvent } from '../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from './forms/event-form.payload';
 import { RefuelEventFormComponent } from './forms/refuel-event-form/refuel-event-form.component';
@@ -64,6 +68,7 @@ const EVENT_TYPE_LABELS: Record<EventTypeName, string> = {
 export class AddEventPage implements OnInit {
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
+	private readonly carService = inject(CarService);
 	private readonly eventService = inject(EventService);
 	private readonly storageService = inject(StorageService);
 	private readonly modalCtrl = inject(ModalController);
@@ -76,9 +81,13 @@ export class AddEventPage implements OnInit {
 	private readonly isModalFlag = signal(false);
 	/** carId, переданный при открытии модала (ключ vehicleId в componentProps, чтобы не перезаписывать carId). */
 	private readonly carIdFromModal = signal('');
+	/** Пробег авто, переданный при открытии модала (ключ vehicleOdometerKm в componentProps, чтобы не перезаписывать сигнал). */
+	private readonly odometerFromModal = signal<number | null>(null);
+	private readonly loadedOdometerKm = signal<number | null>(null);
 	readonly carId = computed(
 		() => this.carIdFromModal() || this.carIdInput() || (this.route.snapshot.queryParamMap.get('carId') ?? '')
 	);
+	readonly suggestedOdometerKm = computed<number | null>(() => this.odometerFromModal() ?? this.loadedOdometerKm());
 	readonly isModal = computed(() => this.isModalFlag());
 	readonly eventTypes = signal<EventType[]>([]);
 	readonly eventTypesError = signal<string | null>(null);
@@ -114,6 +123,18 @@ export class AddEventPage implements OnInit {
 			if (typeof vehicleId === 'string' && !this.editEventSignal()) {
 				this.carIdFromModal.set(vehicleId);
 			}
+			const rawSuggestedOdometer: unknown = (this as Record<string, unknown>)['vehicleOdometerKm'];
+			if (
+				typeof rawSuggestedOdometer === 'number' &&
+				Number.isFinite(rawSuggestedOdometer) &&
+				rawSuggestedOdometer >= 0
+			) {
+				this.odometerFromModal.set(rawSuggestedOdometer);
+			}
+		}
+		const resolvedCarId: string = this.carId();
+		if (!this.editEventSignal() && this.suggestedOdometerKm() === null && resolvedCarId !== '') {
+			this.loadSuggestedOdometer(resolvedCarId);
 		}
 		this.eventService
 			.getEventTypes()
@@ -359,5 +380,17 @@ export class AddEventPage implements OnInit {
 		this.currentPayload.set(null);
 		this.formValid.set(false);
 		this.errorMessage.set(null);
+	}
+
+	private loadSuggestedOdometer(carId: string): void {
+		forkJoin({
+			car: this.carService.getCarById(carId),
+			events: this.eventService.getEventsByCarId(carId),
+		})
+			.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+			.subscribe(({ car, events }) => {
+				const odometerKm: number | null = getCurrentOdometerKm(car.data?.initialMileage, events.data ?? []);
+				this.loadedOdometerKm.set(odometerKm);
+			});
 	}
 }

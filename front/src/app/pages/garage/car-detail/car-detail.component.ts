@@ -148,6 +148,7 @@ export class CarDetailPage {
 			component: AddEventPage,
 			componentProps: {
 				vehicleId: this.carId,
+				vehicleOdometerKm: this.currentOdometerKm(),
 			},
 			presentingElement: presentingElement ?? undefined,
 			breakpoints: [0, 0.5, 1],

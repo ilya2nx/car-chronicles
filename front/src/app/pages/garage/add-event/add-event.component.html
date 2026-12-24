@@ -49,6 +49,7 @@
 					<app-refuel-event-form
 						[disabled]="isLoading() || isUploadingPhoto()"
 						[initialEvent]="initialEventForForm()"
+						[suggestedOdometerKm]="suggestedOdometerKm()"
 						(payloadChange)="onFormPayload($event)"
 					/>
 				}
