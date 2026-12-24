@@ -32,7 +32,7 @@
 		<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
 		<ion-input formControlName="odometer" type="number" min="0" placeholder="0" [disabled]="disabled()"></ion-input>
 	</ion-item>
-	<div class="photo-section ion-margin-bottom">
+	<div class="photo-section ion-margin-vertical">
 		@if (servicePhotoPreviewUrl()) {
 			<div class="photo-preview">
 				<ion-img [src]="servicePhotoPreviewUrl()!" alt="Фото чека"></ion-img>
