@@ -1,5 +1,6 @@
 import { createPhotoEvent, createRefuelEvent, createServiceEvent, createWashEvent } from '../../testing/event-fixtures';
-import { getEventDescription, getEventIcon, getEventImageUrl } from './event-card.util';
+import { formatDistance } from '../../utils/units-format.util';
+import { getEventDescription, getEventIcon, getEventImageUrl, getEventOdometerLabel } from './event-card.util';
 
 describe('event-card.util', () => {
 	it('maps event types to Ionic icon names', () => {
@@ -33,5 +34,11 @@ describe('event-card.util', () => {
 		).toBe('https://cdn/wash.jpg');
 		expect(getEventImageUrl(createRefuelEvent())).toBeNull();
 		expect(getEventImageUrl(createServiceEvent())).toBeNull();
+	});
+
+	it('formats odometer when the event has mileage', () => {
+		expect(getEventOdometerLabel(createServiceEvent({ odometer: 12200 }), 'km')).toBe(formatDistance(12200, 'km'));
+		expect(getEventOdometerLabel(createWashEvent({ odometer: 16093 }), 'mi')).toBe(formatDistance(16093, 'mi'));
+		expect(getEventOdometerLabel(createServiceEvent({ odometer: null }), 'km')).toBeNull();
 	});
 });

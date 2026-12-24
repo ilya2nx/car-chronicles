@@ -1,4 +1,6 @@
 import type { CarEvent, EventTypeName } from '../../models/event.model';
+import type { DistanceUnit } from '../../models/settings.model';
+import { formatDistance } from '../../utils/units-format.util';
 
 const EVENT_ICON_MAP: Record<EventTypeName, string> = {
 	refuel: 'flash',
@@ -34,6 +36,16 @@ export function getEventDescription(event: CarEvent): string {
 		default:
 			return 'Событие';
 	}
+}
+
+/**
+ * Пробег события в единицах настроек. Без одометра строка не показывается.
+ */
+export function getEventOdometerLabel(event: CarEvent, unit: DistanceUnit): string | null {
+	if (event.odometer === null || event.odometer === undefined) {
+		return null;
+	}
+	return formatDistance(event.odometer, unit);
 }
 
 /**

@@ -6,13 +6,10 @@ import { EMPTY, of } from 'rxjs';
 import { catchError, mergeMap, tap } from 'rxjs/operators';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
+import { formOdometerToKilometers } from '../event-form.util';
 import { PhotoCaptureService } from '../../../../../services/photo-capture.service';
 import { SettingsService } from '../../../../../services/settings.service';
-import {
-	displayDistanceToKilometers,
-	getDistanceUnitLabel,
-	kilometersToDisplay,
-} from '../../../../../utils/units-format.util';
+import { getDistanceUnitLabel, kilometersToDisplay } from '../../../../../utils/units-format.util';
 
 @Component({
 	selector: 'app-photo-event-form',
@@ -108,17 +105,11 @@ export class PhotoEventFormComponent implements OnInit {
 		const dateStr: string = raw['eventDate'] as string;
 		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
 		const notes: string | null = (raw['notes'] as string)?.trim() || null;
-		const odometerRaw: unknown = raw['odometer'];
-		const odometerValue: number | null =
-			odometerRaw !== null && odometerRaw !== undefined && odometerRaw !== ''
-				? typeof odometerRaw === 'number'
-					? odometerRaw
-					: parseFloat(String(odometerRaw))
-				: null;
-		const odometer: number | null =
-			odometerValue !== null && !Number.isNaN(odometerValue)
-				? displayDistanceToKilometers(odometerValue, this.settings.distanceUnit(), this.storedOdometerKm)
-				: null;
+		const odometer: number | null = formOdometerToKilometers(
+			raw['odometer'],
+			this.settings.distanceUnit(),
+			this.storedOdometerKm
+		);
 		const hasImage: boolean = !!this.photoFile || !!this.existingImageUrl;
 		const valid: boolean = this.form.valid && hasImage;
 		const keptUrl: string = this.photoFile ? '' : (this.existingImageUrl ?? '');

@@ -4,9 +4,9 @@ import { IonItem, IonLabel, IonList, IonInput, IonTextarea } from '@ionic/angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
-import { parseNum } from '../event-form.util';
+import { formOdometerToKilometers, parseNum } from '../event-form.util';
 import { SettingsService } from '../../../../../services/settings.service';
-import { getCurrencySymbol } from '../../../../../utils/units-format.util';
+import { getCurrencySymbol, getDistanceUnitLabel, kilometersToDisplay } from '../../../../../utils/units-format.util';
 
 @Component({
 	selector: 'app-service-event-form',
@@ -19,6 +19,7 @@ export class ServiceEventFormComponent implements OnInit {
 	private readonly fb = inject(FormBuilder);
 	private readonly destroyRef = inject(DestroyRef);
 	private readonly settings = inject(SettingsService);
+	private storedOdometerKm: number | null = null;
 
 	readonly disabled = input<boolean>(false);
 	readonly initialEvent = input<CarEvent | null>(null);
@@ -28,6 +29,7 @@ export class ServiceEventFormComponent implements OnInit {
 		eventDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
 		serviceType: ['', [Validators.required]],
 		cost: [null as number | null, [Validators.min(0)]],
+		odometer: [null as number | null, [Validators.min(0)]],
 		notes: [''],
 	});
 
@@ -35,13 +37,22 @@ export class ServiceEventFormComponent implements OnInit {
 		return getCurrencySymbol(this.settings.currency());
 	}
 
+	protected get distanceUnitLabel(): string {
+		return getDistanceUnitLabel(this.settings.distanceUnit());
+	}
+
 	public ngOnInit(): void {
 		const init: CarEvent | null = this.initialEvent();
 		if (init?.eventTypeName === 'service') {
+			this.storedOdometerKm = init.odometer ?? null;
 			this.form.patchValue({
 				eventDate: init.date.toISOString().slice(0, 10),
 				serviceType: init.metadata.serviceType,
 				cost: init.cost ?? null,
+				odometer:
+					init.odometer !== null && init.odometer !== undefined
+						? kilometersToDisplay(init.odometer, this.settings.distanceUnit())
+						: null,
 				notes: init.notes ?? '',
 			});
 		}
@@ -55,9 +66,15 @@ export class ServiceEventFormComponent implements OnInit {
 		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
 		const notes: string | null = (raw['notes'] as string)?.trim() || null;
 		const cost: number | null = parseNum(raw['cost'] as number) ?? null;
+		const odometer: number | null = formOdometerToKilometers(
+			raw['odometer'],
+			this.settings.distanceUnit(),
+			this.storedOdometerKm
+		);
 		const serviceType: string = (raw['serviceType'] as string)?.trim() ?? '';
 		const payload: EventFormPayload = {
 			date,
+			odometer,
 			notes,
 			cost,
 			metadata: { serviceType },

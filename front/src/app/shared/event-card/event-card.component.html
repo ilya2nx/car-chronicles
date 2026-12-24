@@ -24,6 +24,9 @@
 				</ion-card-header>
 				<ion-card-content class="event-card-content">
 					<p class="event-card-description">{{ getDescription(event()) }}</p>
+					@if (formattedOdometer(event()); as odometerLabel) {
+						<p class="event-card-odometer">{{ odometerLabel }}</p>
+					}
 					@if (hasCost(event())) {
 						<p class="event-card-cost">{{ formatCost(event().cost!) }}</p>
 					}
@@ -45,6 +48,9 @@
 			</ion-card-header>
 			<ion-card-content class="event-card-content">
 				<p class="event-card-description">{{ getDescription(event()) }}</p>
+				@if (formattedOdometer(event()); as odometerLabel) {
+					<p class="event-card-odometer">{{ odometerLabel }}</p>
+				}
 				@if (hasCost(event())) {
 					<p class="event-card-cost">{{ formatCost(event().cost!) }}</p>
 				}

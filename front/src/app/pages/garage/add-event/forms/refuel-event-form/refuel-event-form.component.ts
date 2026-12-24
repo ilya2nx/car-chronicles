@@ -4,10 +4,9 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IonItem, IonLabel, IonList, IonInput, IonTextarea } from '@ionic/angular/standalone';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
-import { parseNum } from '../event-form.util';
+import { formOdometerToKilometers, parseNum } from '../event-form.util';
 import { SettingsService } from '../../../../../services/settings.service';
 import {
-	displayDistanceToKilometers,
 	formatMoney,
 	getCurrencySymbol,
 	getDistanceUnitLabel,
@@ -96,11 +95,11 @@ export class RefuelEventFormComponent implements OnInit {
 	private buildPayload(raw: Record<string, unknown>): EventFormPayload {
 		const dateStr: string = raw['date'] as string;
 		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
-		const odometerDisplay: number | undefined = parseNum(raw['odometer'] as number);
-		const odometer: number | null =
-			odometerDisplay !== undefined
-				? displayDistanceToKilometers(odometerDisplay, this.settings.distanceUnit(), this.storedOdometerKm)
-				: null;
+		const odometer: number | null = formOdometerToKilometers(
+			raw['odometer'],
+			this.settings.distanceUnit(),
+			this.storedOdometerKm
+		);
 		const notes: string | null = (raw['notes'] as string)?.trim() || null;
 		const liters: number | undefined = parseNum(raw['liters'] as number);
 		const pricePerLiter: number | undefined = parseNum(raw['pricePerLiter'] as number);

@@ -25,6 +25,10 @@
 			[disabled]="disabled()"
 		></ion-input>
 	</ion-item>
+	<ion-item>
+		<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
+		<ion-input formControlName="odometer" type="number" min="0" placeholder="0" [disabled]="disabled()"></ion-input>
+	</ion-item>
 	<div class="photo-section ion-margin-bottom">
 		@if (washPhotoPreviewUrl()) {
 			<div class="photo-preview">
