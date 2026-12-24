@@ -34,10 +34,10 @@
 | 8 | Остальные графики | C. 2.2 | Структура трат и расход топлива | Столбцы по категориям, доли типов, л/100 км, тёмная тема, кэш | ✅ 23 декабря 2026 |
 | 9 | Шеринг статистики | D. бета | Виральность после появления цифр | Текст и картинка-коллаж, системный share | ✅ 23 декабря 2026 |
 | 10 | ИИ-советы | D. бета | Персональные подсказки по истории авто | Edge Function `ai-insights`, кэш, лимит, блок в UI. Делать по [docs/ai-insights.md](docs/ai-insights.md) | ✅ 23 декабря 2026 |
-| 11 | PWA и деплой | D. бета | Приложение можно поставить на телефон и открыть бете | Manifest, service worker и GitHub Pages. Адрес `https://ilya2nx.github.io/car-chronicles/` | ⏳ |
+| 11 | PWA и деплой | D. бета | Приложение можно поставить на телефон и открыть бете | Manifest, service worker и GitHub Pages. Адрес `https://ilya2nx.github.io/car-chronicles/` | ✅ 24 декабря 2026 |
 | 12 | Полезные советы без модели | D. бета | Без DeepSeek блок советов должен давать цифры журнала, а не общую фразу | Fallback на клиенте и в функции совпадает с [docs/insight-rules.md](docs/insight-rules.md): 2–4 карточки с фактами, без «Журнал ведётся» на заполненном журнале | ✅ 24 декабря 2026 |
 
-Задачи 1–10 и 12 закрыты. У задачи 11 готовы manifest, service worker и выкладка на GitHub Pages по [docs/deploy.md](docs/deploy.md). Старый репозиторий с историей остаётся приватным. Пока нет баланса DeepSeek, советы идут по правилам. Ограничение «1 авто» уже записано в spec и progress. Разбор ИИ остаётся в [docs/ai-insights.md](docs/ai-insights.md), каталог правил — в [docs/insight-rules.md](docs/insight-rules.md).
+Задачи 1–12 закрыты. Бета открыта на `https://ilya2nx.github.io/car-chronicles/`. Старый репозиторий с историей остаётся приватным. Пока нет баланса DeepSeek, советы идут по правилам. Ограничение «1 авто» уже записано в spec и progress. Разбор ИИ остаётся в [docs/ai-insights.md](docs/ai-insights.md), каталог правил — в [docs/insight-rules.md](docs/insight-rules.md).
 
 ## Рынок и практики
 

@@ -155,9 +155,9 @@ Tab-bar: **Гараж · Лента · Статистика · Профиль** 
 
 ### 2.5 PWA и production
 
-Сделано: `@angular/pwa`, manifest `Car Chronicles`, иконки 72–512 и maskable, apple-touch-icon, service worker только в production. Кэшируются оболочка и статика. Запросы журнала к Supabase не кэшируются. Production-сборка ходит в тот же публичный Supabase-проект. Хостинг: Timeweb Cloud App Platform, параметры в [docs/deploy.md](docs/deploy.md).
+Сделано: `@angular/pwa`, manifest `Car Chronicles`, иконки 72–512 и maskable, apple-touch-icon, service worker только в production. Кэшируются оболочка и статика. Запросы журнала к Supabase не кэшируются. Production-сборка ходит в тот же публичный Supabase-проект. Бета открыта на GitHub Pages: `https://ilya2nx.github.io/car-chronicles/`. Параметры выкладки в [docs/deploy.md](docs/deploy.md).
 
-Ещё нет: публичный HTTPS-адрес. Выкладку делает владелец репозитория по [docs/deploy.md](docs/deploy.md). Свой домен для первой беты не обязателен.
+Ещё нет: свой домен. Для первой беты он не обязателен.
 
 ### 2.6 Уведомления (после деплоя, низкий приоритет)
 
@@ -223,7 +223,7 @@ Tab-bar: **Гараж · Лента · Статистика · Профиль** 
 | **A** | Заголовок, CSV, документация `metadata`, полное удаление аккаунта — сделано |
 | **B** | Модель статистики и вкладка `/tabs/stats` — сделано |
 | **C** | Графики статистики и кэш расчётов сделаны |
-| **D** | Шеринг статистики, ИИ-советы и PWA сделаны; дальше выкладка на Timeweb Cloud и бета |
+| **D** | Шеринг статистики, ИИ-советы, PWA и GitHub Pages сделаны; дальше бета |
 
 ---
 
