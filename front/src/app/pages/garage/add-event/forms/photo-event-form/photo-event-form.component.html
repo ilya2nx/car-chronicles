@@ -1,0 +1,28 @@
+<div class="photo-section ion-margin-bottom">
+	@if (photoPreviewUrl()) {
+		<div class="photo-preview">
+			<ion-img [src]="photoPreviewUrl()!" alt="Фото"></ion-img>
+			<ion-button type="button" fill="clear" color="danger" size="small" (click)="removePhoto()"
+				>Удалить фото</ion-button
+			>
+		</div>
+	} @else {
+		<button type="button" class="photo-upload" (click)="onPickPhotoEventImage()" [disabled]="disabled()">
+			<span class="photo-placeholder">+ Фото * (обязательно)</span>
+		</button>
+	}
+</div>
+<ion-list [formGroup]="form" lines="inset" class="form-list-group">
+	<ion-item>
+		<ion-label position="stacked">Дата *</ion-label>
+		<ion-input formControlName="eventDate" type="date" [disabled]="disabled()"></ion-input>
+	</ion-item>
+	<ion-item>
+		<ion-label position="stacked">Подпись</ion-label>
+		<ion-textarea formControlName="notes" placeholder="Опционально" [disabled]="disabled()" rows="2"></ion-textarea>
+	</ion-item>
+	<ion-item>
+		<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
+		<ion-input formControlName="odometer" type="number" min="0" placeholder="0" [disabled]="disabled()"></ion-input>
+	</ion-item>
+</ion-list>

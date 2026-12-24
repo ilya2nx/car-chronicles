@@ -1,0 +1,9 @@
+# Dependencies and build
+node_modules/
+www/
+dist/
+.angular/
+*.min.js
+
+# Lock and config
+package-lock.json

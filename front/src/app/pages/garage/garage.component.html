@@ -1,0 +1,50 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-title>Гараж</ion-title>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	<ion-refresher slot="fixed" (ionRefresh)="onPullRefresh($event)">
+		<ion-refresher-content></ion-refresher-content>
+	</ion-refresher>
+
+	@if (isLoading()) {
+		<div class="loading-state">
+			<ion-spinner name="crescent"></ion-spinner>
+			<p>Загрузка...</p>
+		</div>
+	} @else if (error()) {
+		<ion-item lines="none">
+			<ion-label color="danger">{{ error() }}</ion-label>
+		</ion-item>
+	} @else if (cars().length === 0) {
+		<app-empty-state
+			iconName="car"
+			title="Ваш гараж пуст"
+			description="Добавьте автомобиль, чтобы начать вести историю"
+		>
+			<ion-button [routerLink]="['/tabs/garage/add-car']" expand="block"> Добавить автомобиль </ion-button>
+		</app-empty-state>
+	} @else {
+		<div class="car-list">
+			@for (car of cars(); track car.id) {
+				<ion-card [routerLink]="['/tabs/garage/car', car.id]" button>
+					@if (car.imageUrl) {
+						<ion-img [src]="car.imageUrl" alt="Фото авто" class="car-image"></ion-img>
+					} @else {
+						<div class="car-image-placeholder">
+							<span>🚗</span>
+						</div>
+					}
+					<ion-card-header>
+						<ion-card-title>{{ getCarTitle(car) }}</ion-card-title>
+						@if (car.initialMileage !== null && car.initialMileage !== undefined) {
+							<ion-card-subtitle>Пробег: {{ formatMileage(car.initialMileage) }}</ion-card-subtitle>
+						}
+					</ion-card-header>
+				</ion-card>
+			}
+		</div>
+	}
+</ion-content>

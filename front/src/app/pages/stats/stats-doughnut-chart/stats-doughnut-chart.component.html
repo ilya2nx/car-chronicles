@@ -1,0 +1,14 @@
+<ion-card class="stats-doughnut-chart">
+	<ion-card-header>
+		<ion-card-title>{{ title() }}</ion-card-title>
+	</ion-card-header>
+	<ion-card-content>
+		@if (hasPoints()) {
+			<div class="stats-doughnut-chart__canvas">
+				<canvas baseChart type="doughnut" [data]="chartData()" [options]="chartOptions()"></canvas>
+			</div>
+		} @else {
+			<p class="stats-doughnut-chart__empty">{{ emptyMessage() }}</p>
+		}
+	</ion-card-content>
+</ion-card>

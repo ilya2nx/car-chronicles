@@ -1,0 +1,7 @@
+# Локальная конфигурация функций. Секреты в файл не класть.
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.ai-insights]
+verify_jwt = true

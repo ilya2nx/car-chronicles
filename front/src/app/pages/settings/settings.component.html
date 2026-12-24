@@ -1,0 +1,124 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-buttons slot="start">
+			<ion-back-button defaultHref="/tabs/profile" text=""></ion-back-button>
+		</ion-buttons>
+		<ion-title>Настройки</ion-title>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	<!-- 12.2.1 Внешний вид -->
+	<ion-list lines="full" class="ion-margin-bottom">
+		<ion-list-header>
+			<ion-label>Внешний вид</ion-label>
+		</ion-list-header>
+		<ion-item button detail="false" (click)="openThemeSelection()">
+			<ion-label class="ion-text-wrap">Тема оформления</ion-label>
+			<ion-note slot="end">{{ selectedThemeLabel() }}</ion-note>
+			<ion-icon name="chevron-forward-outline" slot="end" aria-hidden="true"></ion-icon>
+		</ion-item>
+		<!-- Цвет акцента — список выбора по iOS HIG -->
+		<ion-list-header>
+			<ion-label>Цвет акцента</ion-label>
+		</ion-list-header>
+		@for (opt of accentOptions; track opt.value) {
+			<ion-item button (click)="selectAccent(opt.value)" detail="false">
+				<span class="accent-swatch" [style.background-color]="opt.color" slot="start" aria-hidden="true"></span>
+				<ion-label class="ion-text-wrap">{{ opt.label }}</ion-label>
+				@if (settings().accentColor === opt.value) {
+					<ion-icon name="checkmark-circle" slot="end" color="primary" aria-label="Выбрано"></ion-icon>
+				}
+			</ion-item>
+		}
+	</ion-list>
+
+	<!-- 12.2.2 Единицы измерения -->
+	<ion-list lines="full" class="ion-margin-bottom">
+		<ion-list-header>
+			<ion-label>Единицы измерения</ion-label>
+		</ion-list-header>
+		<ion-item>
+			<ion-label position="stacked">Расстояние</ion-label>
+			<ion-select
+				[value]="settings().distanceUnit"
+				interface="action-sheet"
+				(ionChange)="onDistanceUnitChange($event)"
+			>
+				@for (opt of distanceOptions; track opt.value) {
+					<ion-select-option [value]="opt.value">{{ opt.label }}</ion-select-option>
+				}
+			</ion-select>
+		</ion-item>
+		<ion-item>
+			<ion-label position="stacked">Валюта</ion-label>
+			<ion-select [value]="settings().currency" interface="action-sheet" (ionChange)="onCurrencyChange($event)">
+				@for (opt of currencyOptions; track opt.value) {
+					<ion-select-option [value]="opt.value">{{ opt.symbol }} ({{ opt.label }})</ion-select-option>
+				}
+			</ion-select>
+		</ion-item>
+	</ion-list>
+
+	<!-- 12.2.3 Уведомления (заглушка) -->
+	<ion-list lines="full" class="ion-margin-bottom">
+		<ion-list-header>
+			<ion-label>Уведомления</ion-label>
+			<ion-note slot="end">Скоро</ion-note>
+		</ion-list-header>
+		<ion-item [disabled]="true" button detail="false">
+			<ion-icon name="calendar-outline" slot="start"></ion-icon>
+			<ion-label>Напоминания о ТО</ion-label>
+		</ion-item>
+		<ion-item [disabled]="true" button detail="false">
+			<ion-icon name="shield-checkmark-outline" slot="start"></ion-icon>
+			<ion-label>Напоминания о страховке</ion-label>
+		</ion-item>
+		<ion-item [disabled]="true" button detail="false">
+			<ion-icon name="snow-outline" slot="start"></ion-icon>
+			<ion-label>Сезонная смена шин</ion-label>
+		</ion-item>
+	</ion-list>
+
+	<!-- 12.2.4 Данные -->
+	<ion-list lines="full" class="ion-margin-bottom">
+		<ion-list-header>
+			<ion-label>Данные</ion-label>
+		</ion-list-header>
+		<ion-item button (click)="exportData()" [disabled]="isExporting()" detail="false">
+			<ion-icon name="download-outline" slot="start"></ion-icon>
+			<ion-label>
+				<p>Экспорт данных</p>
+				<ion-note>Выгрузка автомобилей и событий в CSV или JSON</ion-note>
+			</ion-label>
+			@if (isExporting()) {
+				<ion-spinner name="crescent" slot="end"></ion-spinner>
+			} @else {
+				<ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+			}
+		</ion-item>
+		<ion-item
+			button
+			(click)="confirmDeleteAccount()"
+			[disabled]="isDeleting()"
+			class="ion-color-danger"
+			detail="false"
+		>
+			<ion-icon name="trash-outline" slot="start" color="danger"></ion-icon>
+			<ion-label>
+				<p>Удалить аккаунт</p>
+				<ion-note>Полное удаление всех данных (с подтверждением)</ion-note>
+			</ion-label>
+			@if (isDeleting()) {
+				<ion-spinner name="crescent" slot="end"></ion-spinner>
+			} @else {
+				<ion-icon name="chevron-forward-outline" slot="end"></ion-icon>
+			}
+		</ion-item>
+		@if (deleteError()) {
+			<ion-item lines="none">
+				<ion-label class="ion-text-wrap" color="danger">{{ deleteError() }}</ion-label>
+			</ion-item>
+		}
+	</ion-list>
+</ion-content>

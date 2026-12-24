@@ -1,0 +1,144 @@
+<ion-header>
+	<ion-toolbar class="car-detail-toolbar">
+		<ion-buttons slot="start">
+			<ion-back-button defaultHref="/tabs/garage" text=""></ion-back-button>
+		</ion-buttons>
+		<ion-buttons slot="end" class="car-detail-actions">
+			@if (car()) {
+				<ion-button
+					(click)="shareCar()"
+					[disabled]="shareInProgress()"
+					class="share-btn"
+					fill="clear"
+					aria-label="Поделиться"
+				>
+					<ion-icon name="share-outline" slot="icon-only"></ion-icon>
+				</ion-button>
+				<ion-button
+					[routerLink]="['/tabs/garage/add-car', carId]"
+					class="edit-btn"
+					fill="clear"
+					aria-label="Редактировать"
+				>
+					<ion-icon name="create-outline" slot="icon-only"></ion-icon>
+				</ion-button>
+			}
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	<ion-refresher slot="fixed" (ionRefresh)="onPullRefresh($event)">
+		<ion-refresher-content></ion-refresher-content>
+	</ion-refresher>
+
+	@if (isLoading()) {
+		<div class="loading-state">
+			<ion-spinner name="crescent"></ion-spinner>
+			<p>Загрузка...</p>
+		</div>
+	} @else if (error()) {
+		<ion-item lines="none">
+			<ion-label color="danger">{{ error() }}</ion-label>
+		</ion-item>
+	} @else if (car(); as c) {
+		<div class="car-profile">
+			<h1 class="car-detail-heading">{{ carTitle() }}</h1>
+			@if (c.imageUrl) {
+				<ion-img [src]="c.imageUrl" alt="Фото авто" class="car-photo"></ion-img>
+			} @else {
+				<div class="car-photo-placeholder">
+					<span>🚗</span>
+				</div>
+			}
+
+			<ion-list class="car-info">
+				<ion-item>
+					<ion-label>
+						<h3>Марка</h3>
+						<p>{{ c.brand }}</p>
+					</ion-label>
+				</ion-item>
+				<ion-item>
+					<ion-label>
+						<h3>Модель</h3>
+						<p>{{ c.model }}</p>
+					</ion-label>
+				</ion-item>
+				@if (c.year) {
+					<ion-item>
+						<ion-label>
+							<h3>Год выпуска</h3>
+							<p>{{ c.year }}</p>
+						</ion-label>
+					</ion-item>
+				}
+				@if (c.vin) {
+					<ion-item>
+						<ion-label>
+							<h3>VIN</h3>
+							<p>{{ c.vin }}</p>
+						</ion-label>
+					</ion-item>
+				}
+				@if (c.initialMileage !== null && c.initialMileage !== undefined) {
+					<ion-item>
+						<ion-label>
+							<h3>Начальный пробег</h3>
+							<p>{{ formatMileage(c.initialMileage) }}</p>
+						</ion-label>
+					</ion-item>
+				}
+			</ion-list>
+
+			<app-ai-insights [carId]="carId" [period]="insightsPeriod" [events]="events()" />
+
+			<div class="actions">
+				<ion-button routerLink="/tabs/garage" fill="outline" expand="block"> В гараж </ion-button>
+			</div>
+
+			<section class="event-feed" aria-labelledby="event-feed-title">
+				<h2 id="event-feed-title" class="event-feed-title">Лента событий</h2>
+				@if (eventsLoading()) {
+					<div class="event-feed-loading">
+						<ion-spinner name="crescent"></ion-spinner>
+						<p>Загрузка событий...</p>
+					</div>
+				} @else if (eventsError()) {
+					<ion-item lines="none">
+						<ion-label color="danger">{{ eventsError() }}</ion-label>
+					</ion-item>
+				} @else if (events().length === 0) {
+					<app-empty-state
+						iconName="calendar-outline"
+						title="Пока нет событий"
+						description="Добавьте первое событие: заправку, фото, мойку или ТО."
+						[compact]="true"
+					/>
+				} @else {
+					<div class="event-feed-list">
+						@for (ev of events(); track ev.id) {
+							<app-event-card
+								[event]="ev"
+								(editRequested)="openEditEventModal($event)"
+								(deleteRequested)="onDeleteCarEvent($event)"
+							/>
+						}
+					</div>
+				}
+			</section>
+		</div>
+	} @else {
+		<ion-item lines="none">
+			<ion-label>Автомобиль не найден</ion-label>
+		</ion-item>
+	}
+
+	@if (car()) {
+		<ion-fab slot="fixed" vertical="bottom" horizontal="end" class="add-event-fab">
+			<ion-fab-button (click)="openAddEventModal()" aria-label="Добавить событие">
+				<ion-icon name="add-outline"></ion-icon>
+			</ion-fab-button>
+		</ion-fab>
+	}
+</ion-content>

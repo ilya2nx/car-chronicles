@@ -1,0 +1,154 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-title>Профиль</ion-title>
+		<ion-buttons slot="end">
+			<ion-button [routerLink]="['/settings']" aria-label="Настройки">
+				<ion-icon name="settings-outline" slot="icon-only"></ion-icon>
+			</ion-button>
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="profile-content" [formGroup]="fullNameForm">
+	@if (!user()) {
+		<ion-list>
+			<ion-item>
+				<ion-label>Загрузка...</ion-label>
+				<ion-spinner name="crescent" slot="end"></ion-spinner>
+			</ion-item>
+		</ion-list>
+	} @else {
+		<div class="profile-content-inner">
+			<!-- Аватар -->
+			<div class="avatar-section">
+				<div class="avatar-block">
+					<button
+						type="button"
+						class="avatar-wrapper"
+						[class.uploading]="isUploadingAvatar()"
+						(click)="onAvatarPickClick()"
+						[disabled]="isUploadingAvatar()"
+					>
+						@if (user()?.avatarUrl) {
+							<ion-avatar class="avatar">
+								<ion-img [src]="user()!.avatarUrl!" alt="Аватар"></ion-img>
+							</ion-avatar>
+						} @else {
+							<ion-avatar class="avatar placeholder">
+								<ion-icon name="person-outline"></ion-icon>
+							</ion-avatar>
+							<span class="avatar-hint">
+								@if (isUploadingAvatar()) {
+									Загрузка...
+								} @else {
+									Нажмите, чтобы загрузить фото
+								}
+							</span>
+						}
+					</button>
+					@if (user()?.avatarUrl && !isUploadingAvatar()) {
+						<ion-button
+							type="button"
+							fill="clear"
+							color="danger"
+							size="small"
+							class="avatar-remove"
+							(click)="removeAvatar()"
+						>
+							Удалить фото
+						</ion-button>
+					}
+				</div>
+			</div>
+
+			<!-- Email, имя, дата регистрации -->
+			<ion-list class="ion-margin-bottom profile-list profile-list-inset">
+				<ion-item>
+					<ion-label>Email</ion-label>
+					<ion-note slot="end" class="profile-readonly-value">
+						{{ user()?.email ?? '—' }}
+					</ion-note>
+				</ion-item>
+
+				@if (isEditingName()) {
+					<ion-item>
+						<ion-label position="stacked">Полное имя</ion-label>
+						<ion-input
+							formControlName="fullName"
+							type="text"
+							placeholder="Введите имя"
+							[disabled]="isSavingName()"
+						></ion-input>
+						<ion-buttons slot="end">
+							<ion-button fill="clear" (click)="cancelEditName()" [disabled]="isSavingName()">
+								Отмена
+							</ion-button>
+							<ion-button fill="clear" (click)="saveName()" [disabled]="isSavingName()">
+								{{ isSavingName() ? 'Сохранение...' : 'Сохранить' }}
+							</ion-button>
+						</ion-buttons>
+					</ion-item>
+				} @else {
+					<ion-item button (click)="startEditName()" detail="false">
+						<ion-label>Полное имя</ion-label>
+						<ion-note slot="end" class="profile-readonly-value">
+							{{ user()?.fullName || '—' }}
+						</ion-note>
+						<ion-buttons slot="end">
+							<ion-button fill="clear" aria-label="Редактировать имя">
+								<ion-icon name="create-outline"></ion-icon>
+							</ion-button>
+						</ion-buttons>
+					</ion-item>
+				}
+
+				<ion-item>
+					<ion-label>Дата регистрации</ion-label>
+					<ion-note slot="end" class="profile-readonly-value">
+						{{ memberSinceFormatted }}
+					</ion-note>
+				</ion-item>
+			</ion-list>
+
+			<!-- Статистика -->
+			@if (isLoadingStats()) {
+				<div class="stats-loading">
+					<ion-spinner name="crescent"></ion-spinner>
+					<span>Загрузка статистики...</span>
+				</div>
+			} @else if (stats(); as s) {
+				<div class="stats-wrapper">
+					<div class="stats-grid">
+						<ion-card class="stat-card">
+							<ion-card-header>Автомобили</ion-card-header>
+							<ion-card-content>{{ s.carsCount }}</ion-card-content>
+						</ion-card>
+						<ion-card class="stat-card">
+							<ion-card-header>Событий</ion-card-header>
+							<ion-card-content>{{ s.eventsCount }}</ion-card-content>
+						</ion-card>
+						<ion-card class="stat-card">
+							<ion-card-header>Расходы</ion-card-header>
+							<ion-card-content>{{ formatCurrency(s.totalSpent) }}</ion-card-content>
+						</ion-card>
+						<ion-card class="stat-card">
+							<ion-card-header>Последняя активность</ion-card-header>
+							<ion-card-content>{{ formatDate(s.lastActive) }}</ion-card-content>
+						</ion-card>
+					</div>
+				</div>
+			}
+
+			@if (errorMessage()) {
+				<ion-item lines="none">
+					<ion-label color="danger">{{ errorMessage() }}</ion-label>
+				</ion-item>
+			}
+
+			<!-- Выход -->
+			<ion-button expand="block" color="danger" fill="outline" class="ion-margin-top" (click)="signOut()">
+				Выйти из аккаунта
+			</ion-button>
+		</div>
+	}
+</ion-content>

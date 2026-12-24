@@ -1,0 +1,96 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-buttons slot="start">
+			@if (selectedType()) {
+				@if (isEditMode()) {
+					<ion-button (click)="dismissModal()">Отмена</ion-button>
+				} @else {
+					<ion-button (click)="backToTypeSelection()">Назад</ion-button>
+				}
+			} @else if (isModal()) {
+				<ion-button (click)="dismissModal()" aria-label="Закрыть">
+					<ion-icon name="chevron-down-outline" slot="icon-only"></ion-icon>
+				</ion-button>
+			} @else {
+				<ion-back-button defaultHref="/tabs/garage" text=""></ion-back-button>
+			}
+		</ion-buttons>
+		<ion-title>{{ isEditMode() ? 'Редактировать событие' : 'Добавить событие' }}</ion-title>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	@if (noCarId()) {
+		<ion-item lines="none">
+			<ion-label color="danger"
+				>Не указан автомобиль. Откройте страницу автомобиля и нажмите «Добавить событие».</ion-label
+			>
+		</ion-item>
+		<ion-button routerLink="/tabs/garage" expand="block">В гараж</ion-button>
+	} @else if (eventTypesError()) {
+		<ion-item lines="none">
+			<ion-label color="danger">{{ eventTypesError() }}</ion-label>
+		</ion-item>
+		<ion-button routerLink="/tabs/garage" expand="block">В гараж</ion-button>
+	} @else if (!selectedType()) {
+		<p class="ion-margin-bottom">Выберите тип события:</p>
+		<ion-list lines="inset" class="form-list-group">
+			@for (et of eventTypes(); track et.id) {
+				<ion-item button (click)="selectType(et.name)">
+					<ion-label>{{ typeLabels[et.name] }}</ion-label>
+					<ion-icon [name]="et.icon + '-outline'" slot="start"></ion-icon>
+				</ion-item>
+			}
+		</ion-list>
+	} @else {
+		<form (ngSubmit)="onSubmit()">
+			@switch (selectedType()) {
+				@case ('refuel') {
+					<app-refuel-event-form
+						[disabled]="isLoading() || isUploadingPhoto()"
+						[initialEvent]="initialEventForForm()"
+						(payloadChange)="onFormPayload($event)"
+					/>
+				}
+				@case ('photo') {
+					<app-photo-event-form
+						[disabled]="isLoading() || isUploadingPhoto()"
+						[initialEvent]="initialEventForForm()"
+						(payloadChange)="onFormPayload($event)"
+					/>
+				}
+				@case ('service') {
+					<app-service-event-form
+						[disabled]="isLoading() || isUploadingPhoto()"
+						[initialEvent]="initialEventForForm()"
+						(payloadChange)="onFormPayload($event)"
+					/>
+				}
+				@case ('wash') {
+					<app-wash-event-form
+						[disabled]="isLoading() || isUploadingPhoto()"
+						[initialEvent]="initialEventForForm()"
+						(payloadChange)="onFormPayload($event)"
+					/>
+				}
+				@default {}
+			}
+
+			@if (errorMessage()) {
+				<ion-item lines="none">
+					<ion-label color="danger">{{ errorMessage() }}</ion-label>
+				</ion-item>
+			}
+
+			<ion-button type="submit" expand="block" [disabled]="!canSubmit()">
+				{{
+					isLoading() || isUploadingPhoto()
+						? 'Сохранение...'
+						: isEditMode()
+							? 'Сохранить изменения'
+							: 'Сохранить событие'
+				}}
+			</ion-button>
+		</form>
+	}
+</ion-content>

@@ -1,0 +1,23 @@
+:host {
+	display: block;
+}
+
+.stats-doughnut-chart {
+	margin: 0 0 12px;
+
+	ion-card-title {
+		font-size: 1rem;
+		font-weight: 600;
+	}
+}
+
+.stats-doughnut-chart__canvas {
+	position: relative;
+	height: 260px;
+}
+
+.stats-doughnut-chart__empty {
+	margin: 8px 0 4px;
+	color: var(--ion-color-medium);
+	font-size: 0.9375rem;
+}

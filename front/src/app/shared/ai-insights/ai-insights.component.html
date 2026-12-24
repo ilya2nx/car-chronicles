@@ -1,0 +1,47 @@
+<section class="ai-insights" aria-labelledby="ai-insights-title">
+	<div class="ai-insights-header">
+		<h2 id="ai-insights-title">Советы</h2>
+		<ion-button
+			fill="clear"
+			size="small"
+			(click)="refresh()"
+			[disabled]="!canRefresh()"
+			aria-label="Обновить советы"
+		>
+			<ion-icon name="refresh-outline" slot="start"></ion-icon>
+			Обновить
+		</ion-button>
+	</div>
+
+	@if (isLoading()) {
+		<div class="ai-insights-loading">
+			<ion-spinner name="crescent"></ion-spinner>
+			<p>Собираем советы по журналу...</p>
+		</div>
+	} @else if (response(); as current) {
+		@if (current.notice) {
+			<p class="ai-insights-notice">{{ current.notice }}</p>
+		}
+		<div class="ai-insights-list">
+			@for (insight of current.insights; track insight.id) {
+				<ion-card class="ai-insight-card">
+					<ion-card-header>
+						<div class="ai-insight-title">
+							<ion-icon [name]="insightIcon(insight)" aria-hidden="true"></ion-icon>
+							{{ insight.title }}
+						</div>
+					</ion-card-header>
+					<ion-card-content>
+						<p>{{ insight.description }}</p>
+						@if (current.source === 'model') {
+							<p class="ai-insight-disclaimer">{{ disclaimer }}</p>
+						}
+						@if (insight.actionLink) {
+							<a [routerLink]="insight.actionLink">Открыть</a>
+						}
+					</ion-card-content>
+				</ion-card>
+			}
+		</div>
+	}
+</section>

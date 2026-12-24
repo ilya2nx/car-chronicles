@@ -1,0 +1,90 @@
+{
+	"root": true,
+	"ignorePatterns": ["projects/**/*", "src/index.html"],
+	"parserOptions": {
+		"project": ["./tsconfig.app.json"]
+	},
+	"overrides": [
+		{
+			"files": ["*.ts"],
+			"extends": [
+				"eslint:recommended",
+				"plugin:@typescript-eslint/recommended",
+				"plugin:@angular-eslint/recommended",
+				"plugin:@angular-eslint/template/process-inline-templates"
+			],
+			"rules": {
+				"@typescript-eslint/no-unused-vars": [
+					"error",
+					{
+						"argsIgnorePattern": "^_",
+						"varsIgnorePattern": "^_"
+					}
+				],
+				"@typescript-eslint/explicit-member-accessibility": [
+					"error",
+					{
+						"accessibility": "explicit",
+						"overrides": {
+							"properties": "off",
+							"constructors": "off"
+						}
+					}
+				],
+				"id-length": [
+					"error",
+					{
+						"min": 2,
+						"properties": "never",
+						"exceptions": ["i", "j", "k", "e", "_", "m"]
+					}
+				],
+				"eqeqeq": ["error", "always"],
+				"@typescript-eslint/no-explicit-any": "off",
+				"@typescript-eslint/explicit-function-return-type": "off",
+				"@typescript-eslint/typedef": "off",
+				"@typescript-eslint/array-type": "off",
+				"@typescript-eslint/no-unsafe-member-access": "off",
+				"@typescript-eslint/no-unsafe-return": "off",
+				"@typescript-eslint/no-unsafe-argument": "off",
+				"@typescript-eslint/no-unsafe-assignment": "off",
+				"@typescript-eslint/no-unnecessary-type-assertion": "off",
+				"@typescript-eslint/no-misused-promises": "off",
+				"@angular-eslint/no-host-metadata-property": "off",
+				"jsdoc/require-jsdoc": "off",
+				"jsdoc/require-param": "off",
+				"no-fallthrough": "off",
+				"object-curly-spacing": [2, "always"],
+				"quotes": [2, "single"],
+				"no-restricted-syntax": [
+					"error",
+					{
+						"selector": "CallExpression[callee.name='computed'] MemberExpression[property.name='valid']",
+						"message": "Не используйте form.valid внутри computed() - значение не обновляется. Используйте геттер (правила §7)."
+					},
+					{
+						"selector": "CallExpression[callee.name='computed'] MemberExpression[property.name='invalid']",
+						"message": "Не используйте form.invalid внутри computed() - значение не обновляется. Используйте геттер (правила §7)."
+					}
+				]
+			}
+		},
+		{
+			"files": ["*.component.html"],
+			"extends": ["plugin:@angular-eslint/template/recommended"],
+			"rules": {
+				"@typescript-eslint/no-explicit-any": "off"
+			}
+		},
+		{
+			"files": ["*.spec.ts"],
+			"extends": [
+				"plugin:@typescript-eslint/recommended",
+				"plugin:@angular-eslint/recommended"
+			],
+			"parserOptions": {
+				"project": ["./tsconfig.spec.json"]
+			}
+		}
+	]
+}

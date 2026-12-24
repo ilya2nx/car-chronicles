@@ -1,0 +1,143 @@
+/*
+ * App Global CSS
+ * ----------------------------------------------------------------------------
+ * Put style rules here that you want to apply globally. These styles are for
+ * the entire app and not just one component. Additionally, this file can be
+ * used as an entry point to import other CSS/Sass files to be included in the
+ * output CSS.
+ * For more information on global stylesheets, visit the documentation:
+ * https://ionicframework.com/docs/layout/global-stylesheets
+ */
+
+/* Core CSS required for Ionic components to work properly */
+@import '@ionic/angular/css/core.css';
+
+/* Basic CSS for apps built with Ionic */
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
+
+/* Optional CSS utils that can be commented out */
+@import '@ionic/angular/css/padding.css';
+@import '@ionic/angular/css/float-elements.css';
+@import '@ionic/angular/css/text-alignment.css';
+@import '@ionic/angular/css/text-transformation.css';
+@import '@ionic/angular/css/flex-utils.css';
+
+/**
+ * Ionic Dark Mode
+ * -----------------------------------------------------
+ * For more info, please see:
+ * https://ionicframework.com/docs/theming/dark-mode
+ */
+
+/* @import "@ionic/angular/css/palettes/dark.always.css"; */
+/* @import "@ionic/angular/css/palettes/dark.class.css"; */
+@import '@ionic/angular/css/palettes/dark.class.css';
+
+/**
+ * Ionic Dark Mode — управляется классом ion-palette-dark на ion-app (см. SettingsService).
+ * Переопределения в стиле iOS: приятные тёмные оттенки вместо чистого чёрного.
+ * Рекомендации Apple HIG: System Background #1C1C1E, Tertiary #2C2C2E, Grouped #1C1C1E.
+ */
+ion-app.ion-palette-dark {
+	--ion-background-color: #1c1c1e;
+	--ion-background-color-rgb: 28, 28, 30;
+	--ion-text-color: #ffffff;
+	--ion-text-color-rgb: 255, 255, 255;
+	--ion-item-background: #1c1c1e;
+	--ion-card-background: #2c2c2e;
+	--ion-toolbar-background: #1c1c1e;
+	--ion-tab-bar-background: #1c1c1e;
+	/* Шаги для градиентов и границ */
+	--ion-background-color-step-50: #0d0d0e;
+	--ion-background-color-step-100: #1a1a1c;
+	--ion-background-color-step-150: #262628;
+	--ion-background-color-step-200: #333336;
+	--ion-background-color-step-250: #404044;
+	--ion-background-color-step-300: #4d4d52;
+	--ion-background-color-step-350: #59595e;
+	--ion-background-color-step-400: #66666a;
+	--ion-background-color-step-450: #737378;
+	--ion-background-color-step-500: #808086;
+	--ion-background-color-step-550: #8c8c92;
+	--ion-background-color-step-600: #99999e;
+	--ion-background-color-step-650: #a6a6aa;
+	--ion-background-color-step-700: #b3b3b6;
+	--ion-background-color-step-750: #bfbfc2;
+	--ion-background-color-step-800: #ccccce;
+	--ion-background-color-step-850: #d9d9da;
+	--ion-background-color-step-900: #e6e6e6;
+	--ion-background-color-step-950: #f2f2f2;
+	--ion-text-color-step-50: #f2f2f3;
+	--ion-text-color-step-100: #e6e6e7;
+	--ion-text-color-step-150: #d9d9db;
+	--ion-text-color-step-200: #ccccce;
+	--ion-text-color-step-250: #bfbfc1;
+	--ion-text-color-step-300: #b3b3b4;
+	--ion-text-color-step-350: #a6a6a7;
+	--ion-text-color-step-400: #99999a;
+	--ion-text-color-step-450: #8c8c8d;
+	--ion-text-color-step-500: #808081;
+	--ion-text-color-step-550: #737374;
+	--ion-text-color-step-600: #666667;
+	--ion-text-color-step-650: #59595a;
+	--ion-text-color-step-700: #4d4d4e;
+	--ion-text-color-step-750: #404041;
+	--ion-text-color-step-800: #333334;
+	--ion-text-color-step-850: #262627;
+	--ion-text-color-step-900: #1a1a1b;
+	--ion-text-color-step-950: #0d0d0e;
+
+	/* Ручка переключателя (toggle): серый цвет в тёмной теме вместо белого */
+	ion-toggle {
+		--handle-background: #8e8e93;
+		--handle-background-checked: #8e8e93;
+	}
+}
+
+/**
+ * Workaround: лишний ion-router-outlet внутри ion-tabs,
+ * который может перекрывать клики по контенту.
+ * Используем только outlet с атрибутом tabs="true".
+ */
+ion-tabs > ion-router-outlet:not([tabs]) {
+	pointer-events: none;
+}
+
+/**
+ * Нижний отступ для ion-content внутри табов, чтобы последний элемент
+ * не уходил под фиксированную панель вкладок при прокрутке.
+ */
+ion-tabs ion-content {
+	--padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+/**
+ * iOS HIG: Inset Grouped — списки в формах с боковыми отступами и скруглением.
+ */
+ion-list.form-list-group {
+	margin-top: 8px;
+	margin-bottom: 16px;
+}
+
+/**
+ * iOS HIG: минимальная область нажатия 44×44 pt для кнопок-иконок в toolbar.
+ */
+ion-toolbar ion-button[aria-label] {
+	min-width: 44px;
+	min-height: 44px;
+	--padding-start: 12px;
+	--padding-end: 12px;
+}
+
+/**
+ * Bottom sheet фильтров ленты: ion-page на всю высоту, чтобы ion-content корректно скроллился.
+ */
+ion-modal.feed-filter-sheet-modal .ion-page {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}

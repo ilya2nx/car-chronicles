@@ -1,0 +1,21 @@
+<ion-tabs>
+	<ion-router-outlet></ion-router-outlet>
+	<ion-tab-bar slot="bottom">
+		<ion-tab-button tab="garage" [routerLink]="['/tabs/garage']">
+			<ion-icon aria-hidden="true" name="car"></ion-icon>
+			<ion-label>Гараж</ion-label>
+		</ion-tab-button>
+		<ion-tab-button tab="feed" [routerLink]="['/tabs/feed']">
+			<ion-icon aria-hidden="true" name="newspaper"></ion-icon>
+			<ion-label>Лента</ion-label>
+		</ion-tab-button>
+		<ion-tab-button tab="stats" [routerLink]="['/tabs/stats']">
+			<ion-icon aria-hidden="true" name="stats-chart"></ion-icon>
+			<ion-label>Статистика</ion-label>
+		</ion-tab-button>
+		<ion-tab-button tab="profile" [routerLink]="['/tabs/profile']">
+			<ion-icon aria-hidden="true" name="person"></ion-icon>
+			<ion-label>Профиль</ion-label>
+		</ion-tab-button>
+	</ion-tab-bar>
+</ion-tabs>

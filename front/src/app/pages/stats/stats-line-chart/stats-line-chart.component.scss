@@ -1,0 +1,23 @@
+:host {
+	display: block;
+}
+
+.stats-line-chart {
+	margin: 0 0 12px;
+
+	ion-card-title {
+		font-size: 1rem;
+		font-weight: 600;
+	}
+}
+
+.stats-line-chart__canvas {
+	position: relative;
+	height: 220px;
+}
+
+.stats-line-chart__empty {
+	margin: 8px 0 4px;
+	color: var(--ion-color-medium);
+	font-size: 0.9375rem;
+}

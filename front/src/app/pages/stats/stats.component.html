@@ -1,0 +1,145 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-title>Статистика</ion-title>
+		@if (canShareStats()) {
+			<ion-buttons slot="end">
+				<ion-button
+					(click)="openShareFormatSheet()"
+					[disabled]="shareInProgress()"
+					fill="clear"
+					aria-label="Поделиться"
+				>
+					<ion-icon name="share-outline" slot="icon-only"></ion-icon>
+				</ion-button>
+			</ion-buttons>
+		}
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	<ion-refresher slot="fixed" (ionRefresh)="onPullRefresh($event)">
+		<ion-refresher-content></ion-refresher-content>
+	</ion-refresher>
+
+	@if (isLoading()) {
+		<div class="stats-loading">
+			<ion-spinner name="crescent"></ion-spinner>
+			<p>Загрузка статистики...</p>
+		</div>
+	} @else if (error()) {
+		<ion-item lines="none">
+			<ion-label color="danger">{{ error() }}</ion-label>
+		</ion-item>
+	} @else if (cars().length === 0) {
+		<app-empty-state
+			iconName="car"
+			title="Пока нечего считать"
+			description="Добавьте автомобиль и события, чтобы увидеть расходы и пробег."
+		/>
+	} @else {
+		<ion-list lines="full" class="stats-filters">
+			@if (showCarSelector()) {
+				<ion-item>
+					<ion-label position="stacked">Автомобиль</ion-label>
+					<ion-select
+						[value]="selectedCarId()"
+						interface="action-sheet"
+						placeholder="Все автомобили"
+						(ionChange)="onCarChange($event)"
+					>
+						<ion-select-option [value]="null">Все автомобили</ion-select-option>
+						@for (car of cars(); track car.id) {
+							<ion-select-option [value]="car.id">{{ getCarTitle(car) }}</ion-select-option>
+						}
+					</ion-select>
+				</ion-item>
+			}
+			<ion-item>
+				<ion-label position="stacked">Период</ion-label>
+				<ion-select [value]="period().preset" interface="action-sheet" (ionChange)="onPeriodChange($event)">
+					@for (opt of periodOptions; track opt.value) {
+						<ion-select-option [value]="opt.value">{{ opt.label }}</ion-select-option>
+					}
+				</ion-select>
+			</ion-item>
+			@if (period().preset === 'custom') {
+				<ion-item>
+					<ion-label position="stacked">С</ion-label>
+					<ion-input
+						type="date"
+						[value]="period().dateFrom ?? ''"
+						(ionInput)="onDateFromChange($any($event).detail.value ?? '')"
+					></ion-input>
+				</ion-item>
+				<ion-item>
+					<ion-label position="stacked">По</ion-label>
+					<ion-input
+						type="date"
+						[value]="period().dateTo ?? ''"
+						(ionInput)="onDateToChange($any($event).detail.value ?? '')"
+					></ion-input>
+				</ion-item>
+			}
+		</ion-list>
+
+		@if (insightCarId(); as insightCar) {
+			<app-ai-insights [carId]="insightCar" [period]="period()" [events]="events()" />
+		}
+
+		@if (events().length === 0) {
+			<app-empty-state
+				iconName="stats-chart"
+				title="Событий пока нет"
+				description="Добавьте заправку, мойку или сервис, чтобы здесь появились цифры."
+			/>
+		} @else if (scopedEventCount() === 0) {
+			<app-empty-state
+				iconName="stats-chart"
+				title="Нет данных за период"
+				description="Выберите другой период, чтобы увидеть статистику."
+			/>
+		} @else {
+			<div class="stats-grid">
+				@for (card of metricCards(); track card.label) {
+					<ion-card class="stat-card">
+						<ion-card-header>{{ card.label }}</ion-card-header>
+						<ion-card-content>{{ card.value }}</ion-card-content>
+					</ion-card>
+				}
+			</div>
+			<div class="stats-charts">
+				<app-stats-line-chart
+					title="Расходы по месяцам"
+					[points]="monthlySpendSeries()"
+					valueKind="money"
+					[currency]="chartCurrency()"
+				/>
+				<app-stats-line-chart
+					title="Пробег"
+					[points]="odometerSeries()"
+					[minimumPoints]="2"
+					valueKind="distance"
+					[distanceUnit]="chartDistanceUnit()"
+					emptyMessage="Для графика пробега нужно хотя бы два события с одометром."
+				/>
+				<app-stats-bar-chart
+					title="Расходы по категориям"
+					[points]="categorySpendSeries()"
+					[currency]="chartCurrency()"
+					emptyMessage="За период нет расходов по категориям."
+				/>
+				<app-stats-doughnut-chart
+					title="Типы событий"
+					[points]="eventTypeShareSeries()"
+					emptyMessage="За период нет событий для диаграммы."
+				/>
+				<app-stats-line-chart
+					title="Расход топлива"
+					[points]="fuelConsumptionSeries()"
+					valueKind="consumption"
+					emptyMessage="Мало заправок с пробегом, чтобы построить расход топлива."
+				/>
+			</div>
+		}
+	}
+</ion-content>

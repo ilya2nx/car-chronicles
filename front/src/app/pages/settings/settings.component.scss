@@ -1,0 +1,17 @@
+:host {
+	display: block;
+}
+
+:host ion-content {
+	--padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+.accent-swatch {
+	display: inline-block;
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	margin-inline-end: 12px;
+	border: 2px solid var(--ion-color-light-shade);
+}

@@ -1,0 +1,54 @@
+<div
+	class="event-card-shell"
+	(pointerdown)="onCardPointerDown($event)"
+	(pointermove)="onCardPointerMove($event)"
+	(pointerup)="onCardPointerUp()"
+	(pointercancel)="onCardPointerUp()"
+>
+	@if (showCarLink() && carLabel()) {
+		<a [routerLink]="['/tabs/garage/car', event().carId]" class="event-card-link" (click)="onLinkClick($event)">
+			<ion-card class="event-card-inner">
+				@if (getImageUrl(event()); as imageUrl) {
+					<div class="event-card-image">
+						<ion-img [src]="imageUrl" alt="Фото события"></ion-img>
+					</div>
+				}
+				<ion-card-header class="event-card-header">
+					<ion-icon [name]="getIcon(event())" class="event-card-icon" aria-hidden="true"></ion-icon>
+					<div class="event-card-meta">
+						<span class="event-card-date">{{ event().date | date: 'd MMM y, HH:mm' }}</span>
+						@if (carLabel(); as label) {
+							<span class="event-card-car">{{ label }}</span>
+						}
+					</div>
+				</ion-card-header>
+				<ion-card-content class="event-card-content">
+					<p class="event-card-description">{{ getDescription(event()) }}</p>
+					@if (hasCost(event())) {
+						<p class="event-card-cost">{{ formatCost(event().cost!) }}</p>
+					}
+				</ion-card-content>
+			</ion-card>
+		</a>
+	} @else {
+		<ion-card class="event-card-inner">
+			@if (getImageUrl(event()); as imageUrl) {
+				<div class="event-card-image">
+					<ion-img [src]="imageUrl" alt="Фото события"></ion-img>
+				</div>
+			}
+			<ion-card-header class="event-card-header">
+				<ion-icon [name]="getIcon(event())" class="event-card-icon" aria-hidden="true"></ion-icon>
+				<div class="event-card-meta">
+					<span class="event-card-date">{{ event().date | date: 'd MMM y, HH:mm' }}</span>
+				</div>
+			</ion-card-header>
+			<ion-card-content class="event-card-content">
+				<p class="event-card-description">{{ getDescription(event()) }}</p>
+				@if (hasCost(event())) {
+					<p class="event-card-cost">{{ formatCost(event().cost!) }}</p>
+				}
+			</ion-card-content>
+		</ion-card>
+	}
+</div>

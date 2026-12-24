@@ -1,0 +1,15 @@
+# Временные артефакты ролей (brief, review, test-report)
+.cursor/work/
+
+# Секреты и локальное окружение
+.env
+.env.*
+!.env.example
+front/.env
+front/.env.*
+!front/.env.example
+front/src/environments/environment.ts
+front/src/environments/environment.prod.ts
+
+# Локальный кэш Supabase CLI
+supabase/.temp/

@@ -1,0 +1,59 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-title>Лента</ion-title>
+		<ion-buttons slot="end">
+			<ion-button class="feed-filter-button" (click)="openFilterModal()" aria-label="Фильтры">
+				<span class="feed-filter-icon-wrap" slot="icon-only" aria-hidden="true">
+					<ion-icon name="funnel-outline"></ion-icon>
+					@if (activeFilterCount() > 0) {
+						<ion-badge class="feed-filter-badge" color="danger">{{ activeFilterCount() }}</ion-badge>
+					}
+				</span>
+			</ion-button>
+		</ion-buttons>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	<ion-refresher slot="fixed" (ionRefresh)="onPullRefresh($event)">
+		<ion-refresher-content></ion-refresher-content>
+	</ion-refresher>
+
+	@if (isLoading()) {
+		<div class="feed-loading">
+			<ion-spinner name="crescent"></ion-spinner>
+			<p>Загрузка ленты...</p>
+		</div>
+	} @else if (error()) {
+		<ion-item lines="none">
+			<ion-label color="danger">{{ error() }}</ion-label>
+		</ion-item>
+	} @else if (allEvents().length === 0) {
+		<app-empty-state
+			iconName="newspaper"
+			title="В ленте пока нет событий"
+			description="Добавьте автомобиль и первое событие в гараже, чтобы здесь появилась история."
+		/>
+	} @else if (isFilteredEmpty()) {
+		<app-empty-state
+			iconName="funnel-outline"
+			title="Нет событий по фильтрам"
+			description="Измените условия или сбросьте фильтры, чтобы увидеть события."
+		/>
+		<ion-button class="feed-reset-filters" expand="block" fill="outline" (click)="resetFilters()">
+			Сбросить фильтры
+		</ion-button>
+	} @else {
+		<div class="feed-list">
+			@for (ev of displayedEvents(); track ev.id) {
+				<app-event-card
+					[event]="ev"
+					[showCarLink]="true"
+					[carLabel]="getCarLabel(ev)"
+					(editRequested)="onEditEvent($event)"
+					(deleteRequested)="onDeleteEvent($event)"
+				/>
+			}
+		</div>
+	}
+</ion-content>

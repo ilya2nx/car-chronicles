@@ -1,0 +1,50 @@
+:host {
+	display: block;
+
+	ion-content {
+		--padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+.stats-loading {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 200px;
+	gap: 16px;
+	color: var(--ion-color-medium);
+}
+
+.stats-filters {
+	margin-bottom: 16px;
+}
+
+.stats-grid {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 12px;
+	padding-bottom: 16px;
+}
+
+.stats-charts {
+	padding-bottom: 24px;
+}
+
+.stat-card {
+	margin: 0;
+
+	ion-card-header {
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--ion-color-medium);
+		padding-bottom: 0.25rem;
+	}
+
+	ion-card-content {
+		font-size: 1.05rem;
+		font-weight: 600;
+		padding-top: 0;
+		overflow-wrap: anywhere;
+	}
+}

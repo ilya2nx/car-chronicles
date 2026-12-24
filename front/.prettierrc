@@ -1,0 +1,11 @@
+{
+	"useTabs": true,
+	"tabWidth": 4,
+	"singleQuote": true,
+	"trailingComma": "es5",
+	"printWidth": 120,
+	"endOfLine": "lf",
+	"overrides": [
+		{ "files": "*.html", "options": { "parser": "angular" } }
+	]
+}

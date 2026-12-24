@@ -1,0 +1,122 @@
+<ion-header>
+	<ion-toolbar>
+		<ion-buttons slot="start">
+			<ion-back-button defaultHref="/tabs/garage" text=""></ion-back-button>
+		</ion-buttons>
+		<ion-title>{{ pageTitle() }}</ion-title>
+	</ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+	@if (isLoading() && isEditMode() && !form.get('brand')?.value) {
+		<ion-list>
+			<ion-item>
+				<ion-label>Загрузка...</ion-label>
+			</ion-item>
+		</ion-list>
+	} @else {
+		<form [formGroup]="form" (ngSubmit)="onSubmit()">
+			<!-- Фото автомобиля -->
+			<div class="photo-section ion-margin-bottom">
+				@if (imagePreviewUrl()) {
+					<div class="photo-preview">
+						<ion-img [src]="imagePreviewUrl()!" alt="Фото авто"></ion-img>
+						<ion-button type="button" fill="clear" color="danger" size="small" (click)="removePhoto()">
+							Удалить фото
+						</ion-button>
+					</div>
+				} @else {
+					<button
+						type="button"
+						class="photo-upload"
+						(click)="onPickCarPhoto()"
+						[disabled]="isUploadingPhoto()"
+					>
+						<span class="photo-placeholder">
+							@if (isUploadingPhoto()) {
+								Загрузка...
+							} @else {
+								+ Фото автомобиля (необязательно)
+							}
+						</span>
+					</button>
+				}
+			</div>
+
+			<ion-list lines="inset" class="form-list-group">
+				<ion-item>
+					<ion-label position="stacked">Марка *</ion-label>
+					<ion-input
+						formControlName="brand"
+						type="text"
+						placeholder="Например: Toyota"
+						[disabled]="isLoading()"
+					></ion-input>
+				</ion-item>
+				@if (form.get('brand')?.invalid && form.get('brand')?.touched) {
+					<ion-item lines="none">
+						<ion-label color="danger">Укажите марку</ion-label>
+					</ion-item>
+				}
+
+				<ion-item>
+					<ion-label position="stacked">Модель *</ion-label>
+					<ion-input
+						formControlName="model"
+						type="text"
+						placeholder="Например: Camry"
+						[disabled]="isLoading()"
+					></ion-input>
+				</ion-item>
+				@if (form.get('model')?.invalid && form.get('model')?.touched) {
+					<ion-item lines="none">
+						<ion-label color="danger">Укажите модель</ion-label>
+					</ion-item>
+				}
+
+				<ion-item>
+					<ion-label position="stacked">Год выпуска</ion-label>
+					<ion-input
+						formControlName="year"
+						type="number"
+						placeholder="2020"
+						min="1900"
+						max="2030"
+						[disabled]="isLoading()"
+					></ion-input>
+				</ion-item>
+
+				<ion-item>
+					<ion-label position="stacked">VIN</ion-label>
+					<ion-input
+						formControlName="vin"
+						type="text"
+						placeholder="Опционально"
+						[disabled]="isLoading()"
+					></ion-input>
+				</ion-item>
+
+				<ion-item>
+					<ion-label position="stacked">Начальный пробег ({{ distanceUnitLabel }})</ion-label>
+					<ion-input
+						formControlName="initialMileage"
+						type="number"
+						placeholder="0"
+						min="0"
+						[disabled]="isLoading()"
+					></ion-input>
+				</ion-item>
+			</ion-list>
+
+			@if (errorMessage()) {
+				<ion-item lines="none">
+					<ion-label color="danger">{{ errorMessage() }}</ion-label>
+				</ion-item>
+			}
+
+			<ion-button type="submit" expand="block" [disabled]="isFormInvalid">
+				{{ isLoading() ? 'Сохранение...' : isEditMode() ? 'Сохранить' : 'Добавить автомобиль' }}
+			</ion-button>
+		</form>
+	}
+</ion-content>

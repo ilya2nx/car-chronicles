@@ -1,0 +1,67 @@
+import { Component, inject, output, input, OnInit, DestroyRef } from '@angular/core';
+import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { IonItem, IonLabel, IonList, IonInput, IonTextarea } from '@ionic/angular/standalone';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import type { CarEvent } from '../../../../../models/event.model';
+import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
+import { parseNum } from '../event-form.util';
+import { SettingsService } from '../../../../../services/settings.service';
+import { getCurrencySymbol } from '../../../../../utils/units-format.util';
+
+@Component({
+	selector: 'app-service-event-form',
+	standalone: true,
+	imports: [ReactiveFormsModule, IonItem, IonLabel, IonList, IonInput, IonTextarea],
+	templateUrl: './service-event-form.component.html',
+	styleUrls: ['./service-event-form.component.scss'],
+})
+export class ServiceEventFormComponent implements OnInit {
+	private readonly fb = inject(FormBuilder);
+	private readonly destroyRef = inject(DestroyRef);
+	private readonly settings = inject(SettingsService);
+
+	readonly disabled = input<boolean>(false);
+	readonly initialEvent = input<CarEvent | null>(null);
+	readonly payloadChange = output<EventFormPayloadChange>();
+
+	form: FormGroup = this.fb.nonNullable.group({
+		eventDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+		serviceType: ['', [Validators.required]],
+		cost: [null as number | null, [Validators.min(0)]],
+		notes: [''],
+	});
+
+	protected get currencySymbol(): string {
+		return getCurrencySymbol(this.settings.currency());
+	}
+
+	public ngOnInit(): void {
+		const init: CarEvent | null = this.initialEvent();
+		if (init?.eventTypeName === 'service') {
+			this.form.patchValue({
+				eventDate: init.date.toISOString().slice(0, 10),
+				serviceType: init.metadata.serviceType,
+				cost: init.cost ?? null,
+				notes: init.notes ?? '',
+			});
+		}
+		this.emitPayload();
+		this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.emitPayload());
+	}
+
+	private emitPayload(): void {
+		const raw: Record<string, unknown> = this.form.getRawValue() as Record<string, unknown>;
+		const dateStr: string = raw['eventDate'] as string;
+		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+		const notes: string | null = (raw['notes'] as string)?.trim() || null;
+		const cost: number | null = parseNum(raw['cost'] as number) ?? null;
+		const serviceType: string = (raw['serviceType'] as string)?.trim() ?? '';
+		const payload: EventFormPayload = {
+			date,
+			notes,
+			cost,
+			metadata: { serviceType },
+		};
+		this.payloadChange.emit({ payload, valid: this.form.valid });
+	}
+}

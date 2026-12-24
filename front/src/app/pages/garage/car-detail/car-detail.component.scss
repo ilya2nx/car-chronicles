@@ -1,0 +1,110 @@
+:host {
+	display: block;
+}
+
+// Шапка: только «Назад» и кнопки справа
+:host ::ng-deep .car-detail-toolbar {
+	align-items: center;
+
+	.toolbar-container {
+		align-items: center;
+	}
+
+	.car-detail-actions {
+		flex-shrink: 0;
+		align-items: center;
+	}
+
+	.edit-btn {
+		--color: var(--ion-color-primary);
+		font-weight: 400;
+		margin: 0;
+		text-transform: none;
+	}
+
+	.share-btn {
+		--color: var(--ion-color-primary);
+		margin: 0;
+	}
+}
+
+.loading-state {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 200px;
+	gap: 16px;
+	color: var(--ion-color-medium);
+}
+
+.car-profile {
+	.car-detail-heading {
+		font-size: 1.375rem;
+		font-weight: 600;
+		margin: 0 0 16px;
+		line-height: 1.25;
+		color: var(--ion-text-color);
+	}
+
+	.car-photo,
+	.car-photo-placeholder {
+		width: 100%;
+		height: 200px;
+		object-fit: cover;
+		border-radius: 8px;
+		margin-bottom: 16px;
+	}
+
+	.car-photo-placeholder {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: var(--ion-color-light);
+		font-size: 4rem;
+	}
+
+	.car-info {
+		margin-bottom: 24px;
+	}
+
+	.actions {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.event-feed {
+		margin-top: 32px;
+		padding-top: 24px;
+		border-top: 1px solid var(--ion-color-light-shade);
+	}
+
+	.event-feed-title {
+		font-size: 1.125rem;
+		font-weight: 600;
+		margin: 0 0 16px;
+	}
+
+	.event-feed-loading {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+		padding: 24px 0;
+		color: var(--ion-color-medium);
+	}
+
+	.event-feed-list {
+		display: flex;
+		flex-direction: column;
+		/* место под нижние табы, чтобы последняя карточка не уходила под панель */
+		padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+	}
+}
+
+// FAB над таб-баром (iOS HIG: не перекрывать системные элементы)
+:host ::ng-deep ion-fab.add-event-fab {
+	inset-inline-end: 16px;
+	inset-block-end: calc(80px + env(safe-area-inset-bottom, 0px));
+}

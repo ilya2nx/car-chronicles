@@ -1,0 +1,63 @@
+:host {
+	display: block;
+}
+
+.feed-loading {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	min-height: 200px;
+	gap: 16px;
+	color: var(--ion-color-medium);
+}
+
+.feed-list {
+	display: flex;
+	flex-direction: column;
+	/* место под нижние табы, чтобы последняя карточка не уходила под панель */
+	padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
+
+/* iOS HIG: бейдж в правом верхнем углу глифа, не по центру кнопки */
+.feed-filter-button {
+	overflow: visible;
+
+	&::part(native) {
+		overflow: visible;
+	}
+}
+
+.feed-filter-icon-wrap {
+	position: relative;
+	display: inline-block;
+	width: 24px;
+	height: 24px;
+}
+
+.feed-filter-icon-wrap ion-icon {
+	font-size: 24px;
+	width: 24px;
+	height: 24px;
+}
+
+.feed-filter-badge {
+	position: absolute;
+	top: -4px;
+	inset-inline-end: -8px;
+	z-index: 1;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 16px;
+	border-radius: 8px;
+	/* «ореол» как у Tab Bar badge — отделяет от синей иконки */
+	border: 2px solid var(--ion-toolbar-background, var(--ion-background-color, #fff));
+	pointer-events: none;
+}
+
+.feed-reset-filters {
+	margin-top: 16px;
+}

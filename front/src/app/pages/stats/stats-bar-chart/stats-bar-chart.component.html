@@ -1,0 +1,14 @@
+<ion-card class="stats-bar-chart">
+	<ion-card-header>
+		<ion-card-title>{{ title() }}</ion-card-title>
+	</ion-card-header>
+	<ion-card-content>
+		@if (hasPoints()) {
+			<div class="stats-bar-chart__canvas">
+				<canvas baseChart type="bar" [data]="chartData()" [options]="chartOptions()"></canvas>
+			</div>
+		} @else {
+			<p class="stats-bar-chart__empty">{{ emptyMessage() }}</p>
+		}
+	</ion-card-content>
+</ion-card>

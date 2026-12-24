@@ -1,0 +1,303 @@
+---
+description: Angular Ionic best practices, clean code, access modifiers
+globs: front/**/*.ts,front/**/*.html
+alwaysApply: true
+---
+
+# Angular Ionic - правила и стандарты проекта
+
+## 1. Модификаторы доступа
+
+### Переменные класса
+- **`private readonly`** - зависимости (сервисы, Router, FormBuilder и т.д.), не используемые в шаблоне
+- **`protected`** - свойства и методы, используемые только в шаблоне и при наследовании
+- **`public`** - только явно публичный API (обычно не указывать, по умолчанию public)
+- **`readonly`** - для неизменяемых ссылок (inject-зависимости, form group)
+
+```typescript
+// ✅ ПРАВИЛЬНО
+export class LoginPage {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly isLoading = signal(false);        // шаблон
+  readonly errorMessage = signal<string | null>(null);
+
+  readonly form = this.fb.nonNullable.group({...});
+}
+
+// ❌ НЕПРАВИЛЬНО - зависимости без private
+export class BadComponent {
+  auth = inject(AuthService);  // утечка инкапсуляции
+}
+```
+
+### Методы класса
+- **`private`** - внутренняя логика, вспомогательные методы
+- **`protected`** - вызываются из шаблона или подкласса
+- **`public`** - lifecycle-хуки Angular (ngOnInit и т.д.) и явно публичный API
+- **Явно указывать модификатор** для всех методов - правило ESLint `explicit-member-accessibility`
+
+```typescript
+// ✅ ПРАВИЛЬНО
+public ngOnInit(): void { /* lifecycle - public */ }
+protected onSubmit(): void { /* вызывается из шаблона */ }
+private validateAndSubmit(): void { /* внутренняя логика */ }
+
+// ❌ НЕПРАВИЛЬНО - нет модификатора (линтер выдаст ошибку)
+onSubmit(): void { ... }
+```
+
+### Порядок членов класса
+
+В **сервисах**, **компонентах** и других классах сущности объявляем **в такой последовательности** (сверху вниз по файлу):
+
+1. **Поля** — константы, инжекты, приватное состояние, затем поля для шаблона (`readonly` сигналы и т.д.)
+2. **`constructor`** — если он есть (например, подписка на поток при старте сервиса); при использовании только `inject()` конструктор может отсутствовать
+3. **Геттеры и сеттеры** — публичные «точки доступа» к потокам/состоянию
+4. **Публичные методы** — lifecycle-хуки, обработчики из шаблона, остальной публичный API (логичная группировка: чтение / запись или по смыслу фичи)
+5. **`protected` методы** — если есть
+6. **`private` методы** — вспомогательная логика в конце класса
+
+Так проще открыть файл и сразу понять жизненный цикл и API, без «конструктора в середине» между методами.
+
+---
+
+## 2. Angular: standalone, inject, signals
+
+- **Standalone компоненты** - используем `standalone: true`
+- **Dependency Injection** - предпочитаем `inject()` вместо constructor injection
+- **Сигналы** - для локального состояния компонента (`signal`, `computed`)
+- **Импорт Ionic** - из `@ionic/angular/standalone` (не `IonicModule`)
+
+```typescript
+@Component({
+  selector: 'app-login',
+  standalone: true,
+  imports: [ReactiveFormsModule, IonHeader, IonContent, ...],
+})
+export class LoginPage {
+  private readonly auth = inject(AuthService);
+  readonly isLoading = signal(false);
+}
+```
+
+---
+
+## 3. RxJS и подписки
+
+- Используем **`takeUntilDestroyed(this.destroyRef)`** для автоотписки
+- Внедряем `DestroyRef` через `inject(DestroyRef)`
+- Не оставляем «висячих» подписок
+- **Не вкладываем `subscribe` в `subscribe`** для последовательных async-операций
+- Если один запрос должен выполниться после другого, используем **`switchMap`**, `concatMap` или `exhaustMap` в зависимости от сценария
+- Очистку UI-состояния (`isLoading`, `isSubmitting`, `isUploading`) выносим в **`finalize(...)`**, а не дублируем в `next` / `error`
+- **Встроенные операторы и стандартный API вместо обходных приёмов:** если задачу решает один оператор пайпа (например, первая эмиссия при подписке — **`startWith`**, а не `merge(of(undefined), stream)`), предпочитаем готовый оператор RxJS. То же относится к языку и остальным библиотекам: сначала ищем **нативный или рекомендуемый API** (стандартные методы, операторы, хелперы фреймворка), и только при отсутствии подходящего варианта усложняем решение. Обобщение — в правиле **prefer-idiomatic-api.mdc**.
+
+```typescript
+this.auth.signIn(email, password)
+  .pipe(takeUntilDestroyed(this.destroyRef))
+  .subscribe({ next: ..., error: ... });
+```
+
+```typescript
+// ✅ ПРАВИЛЬНО
+this.storage.remove(bucket, path)
+ .pipe(
+  switchMap(({ error }) => {
+   if (error) throw new Error(error);
+   return this.auth.updateProfile({ avatarUrl: '' });
+  }),
+  finalize(() => this.isUploading.set(false)),
+  takeUntilDestroyed(this.destroyRef)
+ )
+ .subscribe({ next: ..., error: ... });
+
+// ❌ НЕПРАВИЛЬНО
+this.storage.remove(bucket, path).subscribe({
+ next: () => {
+  this.auth.updateProfile({ avatarUrl: '' }).subscribe(...);
+ }
+});
+```
+
+```typescript
+// ✅ ПРАВИЛЬНО — первая загрузка при подписке + дальнейшие сигналы обновления
+this.refreshTick$.pipe(
+	startWith(),
+	switchMap(() => this.loadData()),
+	takeUntilDestroyed(this.destroyRef),
+);
+
+// ❌ ИЗБЫТОЧНО — то же через merge + of
+merge(of(undefined), this.refreshTick$).pipe(
+	switchMap(() => this.loadData()),
+	takeUntilDestroyed(this.destroyRef),
+);
+```
+
+---
+
+## 4. Сервисы
+
+- `@Injectable({ providedIn: 'root' })` для singleton-сервисов
+- Внутреннее состояние - `private readonly`
+- Публичный API - только нужные методы и observable/signal
+- Типизация всех параметров и возвращаемых значений
+
+---
+
+## 5. Типизация
+
+- **Обязательно указывать типы** для переменных, параметров методов/функций и возвращаемых значений
+- Не полагаться на вывод типов (type inference) для публичного API и важной логики
+- **Явные типы у локальных переменных** - при объявлении `const` / `let` указывать тип, если он не очевиден из правой части (например, `const file: File | undefined = input.files?.[0]`, `const dateStr: string = raw['date'] as string`)
+
+```typescript
+// ✅ ПРАВИЛЬНО
+const auth: AuthService = inject(AuthService);
+const fileToUpload: File | null = type === 'photo' ? this.photoFile : this.washPhotoFile;
+const dateStr: string = raw['date'] as string;
+private getUser(id: string): Observable<User | null> { ... }
+
+// ❌ НЕПРАВИЛЬНО - нет явных типов
+const auth = inject(AuthService);
+const file = input.files?.[0];
+const d = raw['date'] as string;
+private getUser(id) { ... }
+```
+
+---
+
+## 5.1 Именование переменных, методов и функций
+
+- **Осмысленные имена** - переменные, параметры, методы и функции должны иметь понятные названия, по которым ясно их назначение
+- **Запрещены однобуквенные имена** (кроме общепринятых исключений в циклах: `i`, `j`, `k` в `for` или индексах, `e` для события/ошибки в колбэках)
+- **Аргументы колбэков и функций** подчиняются тому же правилу: минимум 2 символа или одно из разрешённых исключений (`i`, `j`, `k`, `e`, `_`, `m`). Правило ESLint `id-length` проверяет в том числе параметры функций и стрелочных функций
+- Имена должны быть удобочитаемыми и способствовать пониманию кода человеком
+
+```typescript
+// ✅ ПРАВИЛЬНО
+const dateStr: string = raw['date'] as string;
+const litersValue = this.parseNum(liters);
+const priceValue = this.parseNum(price);
+const fileToUpload: File | null = ...;
+const storagePath: string = `${this.carId}/${crypto.randomUUID()}.${fileExtension}`;
+authState$.subscribe((userProfile) => { ... });
+.map((authState) => authState.user);
+error: (error: Error) => { ... }
+
+// ❌ НЕПРАВИЛЬНО - однобуквенные или неочевидные имена
+const d = raw['date'] as string;
+const l = this.parseNum(liters);
+const p = this.parseNum(price);
+const f = this.form;
+const ext = file.name.split('.').pop();
+authState$.subscribe((u) => { ... });
+.map((s) => s.user);
+formatDate(d: Date) { ... }
+error: (err: Error) => { ... }
+```
+
+---
+
+## 5.2 Строгие сравнения (`===` / `!==`)
+
+- Всегда использовать **строгое** равенство и неравенство: `===` и `!==`, не `==` и `!=`.
+- Исключение в виде `== null` / `!= null` **не использовать**: линтер ESLint `eqeqeq: ["error", "always"]` это запрещает.
+- Если нужно отфильтровать и `null`, и `undefined`, писать **явно**: `value !== null && value !== undefined` (или симметрично для проверки «нет значения»: `value === null || value === undefined`).
+- Если по типу возможно только одно из них (например, `number | undefined` после `parseNum`), достаточно одной проверки, например `value !== undefined`.
+
+```typescript
+// ✅ ПРАВИЛЬНО
+if (error !== null && error !== undefined && typeof error === 'object') { ... }
+if (val === null || val === undefined || val === '') return undefined;
+if (year !== null && year !== undefined) parts.push(String(year));
+
+// ❌ НЕПРАВИЛЬНО
+if (error != null && typeof error === 'object') { ... }
+if (val == null || val === '') return undefined;
+```
+
+---
+
+## 6. Чистый код (SOLID, DRY, KISS)
+
+- **Одна ответственность** - компонент/сервис решает одну задачу
+- **DRY** - повторяющаяся логика выносится в сервисы или shared-утилиты
+- **KISS** - простые, читаемые решения
+- Без неиспользуемых импортов, переменных и методов
+
+---
+
+## 7. Формы
+
+- `FormBuilder` с `nonNullable` и `getRawValue()` для type-safety
+- Валидаторы через `Validators`
+- Очистка `errorMessage` при `valueChanges`
+- **Для состояния кнопки отправки** - только геттер или прямо в шаблоне:
+  - в шаблоне: `[disabled]="form.invalid || isLoading()"`;
+  - либо геттер: `protected get isFormInvalid(): boolean { return this.form.invalid || this.isLoading(); }` и `[disabled]="isFormInvalid"`.
+- **ЗАПРЕЩЕНО** использовать `form.invalid`, `form.valid` или `form.value` внутри **`computed(...)`**: форма не является сигналом, computed не подписан на её изменения, кнопка остаётся задизейбленной даже при валидной форме. Использовать только геттер или выражение в шаблоне.
+
+```typescript
+// ✅ ПРАВИЛЬНО - геттер, вызывается при каждой проверке шаблона
+protected get canSubmit(): boolean {
+  return !this.isLoading() && this.form.valid && ...
+}
+// в шаблоне: [disabled]="!canSubmit"
+
+// ✅ ПРАВИЛЬНО - прямо в шаблоне
+[disabled]="form.invalid || isLoading()"
+
+// ❌ НЕПРАВИЛЬНО - form.valid в computed не обновляется при изменении формы
+readonly canSubmit = computed(() => this.form.valid && ...); // кнопка не включится!
+```
+
+---
+
+## 8. Ionic
+
+- Импорт только нужных компонентов: `IonHeader`, `IonContent`, `IonButton` и т.д.
+- Использование иконок и навигации Ionic по гайдлайнам Ionic
+
+---
+
+## 9. Файлы компонентов (шаблон и стили)
+
+- **Всегда создавать отдельные файлы** для шаблона и стилей компонента:
+  - `*.component.html` - шаблон (не использовать inline `template` в декораторе)
+  - `*.component.scss` - стили (не использовать inline `styles` в декораторе)
+- Даже если стилей пока нет - создавать файл стилей с минимумом `:host { display: block; }` (или пустой), чтобы структура всех компонентов была единообразной и при появлении стилей не пришлось менять декоратор.
+- В декораторе указывать `templateUrl` и `styleUrls` (массив с одним путём к `.scss`).
+
+```typescript
+// ✅ ПРАВИЛЬНО
+@Component({
+  selector: 'app-example',
+  standalone: true,
+  templateUrl: './example.component.html',
+  styleUrls: ['./example.component.scss'],
+})
+export class ExampleComponent {}
+
+// ❌ НЕПРАВИЛЬНО - inline template/styles (кроме тривиальных однострочных)
+@Component({
+  selector: 'app-example',
+  template: `<div>...</div>`,
+  styles: [`:host { display: block; }`],
+})
+```
+
+---
+
+## 10. После генерации новых файлов — формат (EditorConfig/Prettier) и линт
+
+- После **создания или генерации любых новых файлов** (компонентов, сервисов, форм и т.д.) обязательно:
+  1. **Форматирование** — в папке `front` выполнить `npm run format`. Prettier приведёт код к стилю, согласованному с `.editorconfig` (табы, одинарные кавычки в `*.ts` и т.д.).
+  2. **Линтер** — выполнить `npm run lint` (или `npx ng lint`).
+  3. **Исправить все ошибки линтера** до нуля: модификаторы доступа у методов (§1), явные типы (§5), неиспользуемые импорты/переменные.
+- Опционально: `npm run lint:editorconfig` — проверка соответствия файлов в `src/` правилам `.editorconfig`.
+- Не считать задачу выполненной, пока линтер не проходит без ошибок. Подробнее — в правиле `format-after-generate.mdc`.

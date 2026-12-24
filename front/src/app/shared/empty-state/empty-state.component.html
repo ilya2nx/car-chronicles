@@ -1,0 +1,15 @@
+<div class="empty-state" [class.empty-state--compact]="compact()">
+	<div class="empty-state__icon" aria-hidden="true">
+		<ion-icon [name]="iconName()"></ion-icon>
+	</div>
+
+	<p class="empty-state__title">{{ title() }}</p>
+
+	@if (description(); as emptyStateDescription) {
+		<p class="empty-state__description">{{ emptyStateDescription }}</p>
+	}
+
+	<div class="empty-state__actions">
+		<ng-content></ng-content>
+	</div>
+</div>

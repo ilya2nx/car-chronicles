@@ -1,0 +1,46 @@
+<ion-list [formGroup]="form" lines="inset" class="form-list-group">
+	<ion-item>
+		<ion-label position="stacked">Дата *</ion-label>
+		<ion-input formControlName="eventDate" type="date" [disabled]="disabled()"></ion-input>
+	</ion-item>
+	<ion-item>
+		<ion-label position="stacked">Тип мойки *</ion-label>
+		<ion-segment formControlName="washType" [disabled]="disabled()">
+			<ion-segment-button value="self">
+				<ion-label>Самостоятельная</ion-label>
+			</ion-segment-button>
+			<ion-segment-button value="automatic">
+				<ion-label>Автомойка</ion-label>
+			</ion-segment-button>
+		</ion-segment>
+	</ion-item>
+	<ion-item>
+		<ion-label position="stacked">Стоимость ({{ currencySymbol }})</ion-label>
+		<ion-input
+			formControlName="cost"
+			type="number"
+			min="0"
+			step="0.01"
+			placeholder="0"
+			[disabled]="disabled()"
+		></ion-input>
+	</ion-item>
+	<div class="photo-section ion-margin-bottom">
+		@if (washPhotoPreviewUrl()) {
+			<div class="photo-preview">
+				<ion-img [src]="washPhotoPreviewUrl()!" alt="Фото"></ion-img>
+				<ion-button type="button" fill="clear" color="danger" size="small" (click)="removeWashPhoto()"
+					>Удалить фото</ion-button
+				>
+			</div>
+		} @else {
+			<button type="button" class="photo-upload" (click)="onPickWashPhoto()" [disabled]="disabled()">
+				<span class="photo-placeholder">+ Фото (необязательно)</span>
+			</button>
+		}
+	</div>
+	<ion-item>
+		<ion-label position="stacked">Комментарий</ion-label>
+		<ion-textarea formControlName="notes" placeholder="Опционально" [disabled]="disabled()" rows="2"></ion-textarea>
+	</ion-item>
+</ion-list>

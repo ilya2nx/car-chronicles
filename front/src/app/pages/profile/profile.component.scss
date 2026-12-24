@@ -1,0 +1,156 @@
+:host {
+	display: block;
+}
+
+/* Единые горизонтальные отступы для полей и карточек */
+.profile-content {
+	padding: 16px 0;
+	padding-inline-start: max(16px, env(safe-area-inset-left));
+	padding-inline-end: max(16px, env(safe-area-inset-right));
+}
+
+.profile-content-inner {
+	padding-inline-start: 16px;
+	padding-inline-end: 16px;
+}
+
+/* Список полей — убираем лишний inset, чтобы шёл по одной линии с карточками */
+.profile-list-inset {
+	margin-inline-start: 0;
+	margin-inline-end: 0;
+}
+
+/* Выравнивание списка с карточками: убираем доп. отступы Ionic у list и item */
+.profile-list {
+	--padding-start: 0;
+	--padding-end: 0;
+}
+
+.profile-list ion-item {
+	--padding-start: 0;
+	--padding-end: 0;
+	--inner-padding-start: 0;
+	--inner-padding-end: 0;
+	--min-height: 48px;
+}
+
+.profile-readonly-value {
+	color: var(--ion-color-medium);
+	text-align: right;
+	white-space: normal;
+}
+
+/* Карточки статистики — тот же визуальный ряд, что и список */
+.stats-wrapper {
+	margin-inline-start: 0;
+	margin-inline-end: 0;
+	margin-top: 0.5rem;
+}
+
+.avatar-section {
+	display: flex;
+	justify-content: center;
+	margin: 1.5rem 0;
+}
+
+.avatar-block {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.avatar-wrapper {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	cursor: pointer;
+	gap: 0.5rem;
+	border: none;
+	background: transparent;
+	padding: 0;
+	margin: 0;
+	font: inherit;
+	color: inherit;
+	text-align: center;
+
+	&.uploading {
+		pointer-events: none;
+		opacity: 0.8;
+	}
+
+	&:disabled {
+		cursor: default;
+	}
+}
+
+.avatar {
+	width: 96px;
+	height: 96px;
+
+	&.placeholder {
+		background: var(--ion-color-light);
+		display: flex;
+		align-items: center;
+		justify-content: center;
+
+		ion-icon {
+			font-size: 3rem;
+			color: var(--ion-color-medium);
+		}
+	}
+}
+
+.avatar-hint {
+	font-size: 0.85rem;
+	color: var(--ion-color-medium);
+}
+
+.avatar-remove {
+	margin-top: 0;
+}
+
+.profile-list ion-buttons[slot='end'] {
+	margin-inline-end: 0;
+	min-width: 40px;
+	justify-content: flex-end;
+}
+
+.stats-loading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	padding: 1rem;
+	color: var(--ion-color-medium);
+
+	ion-spinner {
+		width: 24px;
+		height: 24px;
+	}
+}
+
+.stats-grid {
+	display: grid;
+	grid-template-columns: repeat(2, 1fr);
+	gap: 12px;
+	margin-bottom: 1rem;
+}
+
+.stat-card {
+	margin: 0;
+
+	ion-card-header {
+		font-size: 0.8rem;
+		font-weight: 500;
+		color: var(--ion-color-medium);
+		padding-bottom: 0.25rem;
+	}
+
+	ion-card-content {
+		font-size: 1.25rem;
+		font-weight: 600;
+		padding-top: 0;
+	}
+}
