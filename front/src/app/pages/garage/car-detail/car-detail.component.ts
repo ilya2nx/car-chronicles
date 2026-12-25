@@ -24,12 +24,14 @@ import {
 	IonFab,
 	IonFabButton,
 	IonNote,
+	ActionSheetController,
 	ModalController,
 	AlertController,
 } from '@ionic/angular/standalone';
 import { CarService } from '../../../services/car.service';
 import { EventService } from '../../../services/event.service';
 import { ReminderService } from '../../../services/reminder.service';
+import { ServiceHistoryPdfService } from '../../../services/service-history-pdf.service';
 import { ShareService } from '../../../services/share.service';
 import type { Car } from '../../../models/car.model';
 import type { CarEvent } from '../../../models/event.model';
@@ -84,8 +86,10 @@ export class CarDetailPage {
 	private readonly carService = inject(CarService);
 	private readonly eventService = inject(EventService);
 	private readonly reminderService = inject(ReminderService);
+	private readonly serviceHistoryPdf = inject(ServiceHistoryPdfService);
 	private readonly shareService = inject(ShareService);
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly actionSheetCtrl = inject(ActionSheetController);
 	private readonly modalCtrl = inject(ModalController);
 	private readonly alertCtrl = inject(AlertController);
 	private readonly settings = inject(SettingsService);
@@ -127,6 +131,38 @@ export class CarDetailPage {
 	});
 
 	readonly shareInProgress = signal(false);
+	readonly pdfInProgress = signal(false);
+
+	public constructor() {
+		if (this.carId) {
+			this.carService
+				.getCarById(this.carId)
+				.pipe(takeUntilDestroyed(this.destroyRef))
+				.subscribe(({ data, error }) => {
+					this.isLoading.set(false);
+					this.car.set(data ?? null);
+					this.error.set(error ?? null);
+				});
+
+			this.eventService.carEventsRefresh$
+				.pipe(
+					startWith(undefined),
+					exhaustMap(() => this.eventService.getEventsByCarId(this.carId)),
+					takeUntilDestroyed(this.destroyRef)
+				)
+				.subscribe(({ data, error }) => {
+					this.eventsLoading.set(false);
+					this.events.set(data ?? []);
+					this.eventsError.set(error ?? null);
+				});
+
+			this.refreshReminders();
+		} else {
+			this.isLoading.set(false);
+			this.eventsLoading.set(false);
+			this.remindersLoading.set(false);
+		}
+	}
 
 	public async shareCar(): Promise<void> {
 		const currentCar = this.car();
@@ -139,6 +175,34 @@ export class CarDetailPage {
 		} finally {
 			this.shareInProgress.set(false);
 		}
+	}
+
+	/** Открывает меню выбора режима PDF сервисной истории («Без фото» / «С фото»). */
+	public async openServiceHistoryPdfSheet(): Promise<void> {
+		const currentCar: Car | null = this.car();
+		if (currentCar === null || this.pdfInProgress()) {
+			return;
+		}
+
+		const actionSheet: HTMLIonActionSheetElement = await this.actionSheetCtrl.create({
+			header: 'PDF сервисной истории',
+			buttons: [
+				{
+					text: 'Без фото',
+					handler: (): void => {
+						void this.exportServiceHistoryPdf(false);
+					},
+				},
+				{
+					text: 'С фото',
+					handler: (): void => {
+						void this.exportServiceHistoryPdf(true);
+					},
+				},
+				{ text: 'Отмена', role: 'cancel' },
+			],
+		});
+		await actionSheet.present();
 	}
 
 	/** Открывает экран «Добавить событие» как модал (снизу, по iOS HIG). */
@@ -267,6 +331,27 @@ export class CarDetailPage {
 			});
 	}
 
+	private async exportServiceHistoryPdf(includePhotos: boolean): Promise<void> {
+		const currentCar: Car | null = this.car();
+		if (currentCar === null || this.pdfInProgress()) {
+			return;
+		}
+		this.pdfInProgress.set(true);
+		try {
+			await this.serviceHistoryPdf.shareServiceHistoryPdf(currentCar, this.events(), { includePhotos });
+		} catch (error: unknown) {
+			console.error('Service history PDF export failed', error);
+			const failAlert: HTMLIonAlertElement = await this.alertCtrl.create({
+				header: 'Не удалось собрать PDF',
+				message: 'Попробуйте ещё раз или выберите режим без фото.',
+				buttons: ['OK'],
+			});
+			await failAlert.present();
+		} finally {
+			this.pdfInProgress.set(false);
+		}
+	}
+
 	private refreshCarEvents(): void {
 		if (!this.carId) return;
 		this.eventService
@@ -275,37 +360,6 @@ export class CarDetailPage {
 			.subscribe(({ data: eventsData }) => {
 				this.events.set(eventsData ?? []);
 			});
-	}
-
-	public constructor() {
-		if (this.carId) {
-			this.carService
-				.getCarById(this.carId)
-				.pipe(takeUntilDestroyed(this.destroyRef))
-				.subscribe(({ data, error }) => {
-					this.isLoading.set(false);
-					this.car.set(data ?? null);
-					this.error.set(error ?? null);
-				});
-
-			this.eventService.carEventsRefresh$
-				.pipe(
-					startWith(undefined),
-					exhaustMap(() => this.eventService.getEventsByCarId(this.carId)),
-					takeUntilDestroyed(this.destroyRef)
-				)
-				.subscribe(({ data, error }) => {
-					this.eventsLoading.set(false);
-					this.events.set(data ?? []);
-					this.eventsError.set(error ?? null);
-				});
-
-			this.refreshReminders();
-		} else {
-			this.isLoading.set(false);
-			this.eventsLoading.set(false);
-			this.remindersLoading.set(false);
-		}
 	}
 
 	private refreshReminders(): void {

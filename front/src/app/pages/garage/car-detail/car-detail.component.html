@@ -146,6 +146,15 @@
 			<app-ai-insights [carId]="carId" [period]="insightsPeriod" [events]="events()" />
 
 			<div class="actions">
+				<ion-button
+					expand="block"
+					fill="outline"
+					(click)="openServiceHistoryPdfSheet()"
+					[disabled]="pdfInProgress() || eventsLoading()"
+				>
+					<ion-icon name="document-text-outline" slot="start" aria-hidden="true"></ion-icon>
+					PDF сервисной истории
+				</ion-button>
 				<ion-button routerLink="/tabs/garage" fill="outline" expand="block"> В гараж </ion-button>
 			</div>
 
