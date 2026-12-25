@@ -23,13 +23,14 @@ export interface StatsChartPoint {
 	value: number;
 }
 
-export const STATS_EVENT_TYPE_ORDER = ['refuel', 'wash', 'service', 'photo'] as const;
+export const STATS_EVENT_TYPE_ORDER = ['refuel', 'wash', 'service', 'photo', 'expense'] as const;
 
 export const STATS_EVENT_TYPE_LABELS: Record<(typeof STATS_EVENT_TYPE_ORDER)[number], string> = {
 	refuel: 'Заправка',
 	wash: 'Мойка',
 	service: 'Техобслуживание',
 	photo: 'Фото',
+	expense: 'Прочие расходы',
 };
 
 export interface StatsCalculationInput {

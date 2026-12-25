@@ -1,0 +1,9 @@
+@if (visible()) {
+	<div class="offline-banner" role="status">
+		<ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+		<p class="offline-banner-text">{{ message() }}</p>
+		@if (conflictNotice()) {
+			<button type="button" class="offline-banner-dismiss" (click)="dismissConflict()">Скрыть</button>
+		}
+	</div>
+}

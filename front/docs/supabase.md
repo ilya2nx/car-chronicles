@@ -53,8 +53,8 @@ insert into public.event_types (name, icon) values
   ('refuel', 'flash'),
   ('photo', 'camera'),
   ('wash', 'water'),
-  ('service', 'construct')
-on conflict (name) do nothing;
+  ('service', 'construct'),
+  ('expense', 'receipt');
 ```
 
 ### `car_events`
@@ -77,10 +77,13 @@ create table if not exists public.car_events (
 
 | `event_types.name` | Поля в `metadata` |
 |--------------------|-------------------|
-| `refuel` | `liters`, `price_per_liter` |
+| `refuel` | `liters`, `price_per_liter`, `full_tank` (bool, нет ключа = полный бак), `missed_fill_up` (bool, нет ключа = пропуска не было) |
 | `photo` | `image_url` |
 | `wash` | `wash_type` (`self` \| `automatic`), опц. `image_url` |
-| `service` | `service_type`, опц. `parts_cost` |
+| `service` | `service_type`, опц. `parts_cost`, опц. `image_url` |
+| `expense` | `category` (`insurance` \| `tax` \| `parking` \| `fine` \| `tires` \| `other`) |
+
+> В живой БД у `event_types.name` нет unique-констрейнта; `on conflict (name)` не использовать, повторный insert даст дубликат.
 
 ### `ai_insight_cache`
 
@@ -102,6 +105,42 @@ create index if not exists ai_insight_cache_user_id_idx
 ```
 
 `cache_key` собирает функция: авто + период + валюта + единицы + отпечаток журнала.
+
+### `car_reminders`
+
+Сроки автомобиля: работа или документ, дата и/или пробег, повтор. Пробег в километрах. Удаление авто удаляет сроки каскадом.
+
+```sql
+create table if not exists public.car_reminders (
+  id uuid default gen_random_uuid() primary key,
+  car_id uuid references public.cars on delete cascade not null,
+  title text not null,
+  kind text not null,
+  due_date date,
+  due_odometer integer,
+  repeat_months integer,
+  repeat_km integer,
+  last_completed_at timestamptz,
+  last_completed_odometer integer,
+  is_active boolean not null default true,
+  created_at timestamptz default now() not null,
+  updated_at timestamptz default now() not null,
+  constraint car_reminders_title_not_blank check (char_length(trim(title)) > 0),
+  constraint car_reminders_kind_check check (kind in ('work', 'document')),
+  constraint car_reminders_due_present check (due_date is not null or due_odometer is not null),
+  constraint car_reminders_due_odometer_nonnegative check (due_odometer is null or due_odometer >= 0),
+  constraint car_reminders_repeat_months_positive check (repeat_months is null or repeat_months > 0),
+  constraint car_reminders_repeat_km_positive check (repeat_km is null or repeat_km > 0),
+  constraint car_reminders_repeat_months_needs_date check (repeat_months is null or due_date is not null),
+  constraint car_reminders_repeat_km_needs_odometer check (repeat_km is null or due_odometer is not null),
+  constraint car_reminders_last_completed_odometer_nonnegative check (
+    last_completed_odometer is null or last_completed_odometer >= 0
+  )
+);
+
+create index if not exists car_reminders_car_id_idx
+  on public.car_reminders (car_id);
+```
 
 ### `ai_insight_usage`
 
@@ -126,6 +165,7 @@ alter table public.profiles enable row level security;
 alter table public.cars enable row level security;
 alter table public.event_types enable row level security;
 alter table public.car_events enable row level security;
+alter table public.car_reminders enable row level security;
 alter table public.ai_insight_cache enable row level security;
 alter table public.ai_insight_usage enable row level security;
 
@@ -180,6 +220,23 @@ create policy "Users can update own car events"
 
 create policy "Users can delete own car events"
   on public.car_events for delete
+  using (auth.uid() in (select user_id from public.cars where id = car_id));
+
+-- car_reminders
+create policy "Users can view own car reminders"
+  on public.car_reminders for select
+  using (auth.uid() in (select user_id from public.cars where id = car_id));
+
+create policy "Users can insert own car reminders"
+  on public.car_reminders for insert
+  with check (auth.uid() in (select user_id from public.cars where id = car_id));
+
+create policy "Users can update own car reminders"
+  on public.car_reminders for update
+  using (auth.uid() in (select user_id from public.cars where id = car_id));
+
+create policy "Users can delete own car reminders"
+  on public.car_reminders for delete
   using (auth.uid() in (select user_id from public.cars where id = car_id));
 
 -- ai_insight_cache: клиент только читает свои строки
@@ -379,7 +436,7 @@ create policy "Events photos delete own"
 1. Проверить пользователя по заголовку `Authorization`. Без сессии — 401, данные не трогать.
 2. Найти автомобили `cars.user_id`.
 3. Удалить файлы `avatars/{userId}/`, `car-photos/{userId}/`, `events/{carId}/`. Папка читается с начала после каждой порции удаления, пока файлы не закончатся.
-4. Удалить строки `cars` этого пользователя (события уходят каскадом) и строку `profiles`, если она есть.
+4. Удалить строки `cars` этого пользователя (события и сроки уходят каскадом) и строку `profiles`, если она есть.
 5. Удалить пользователя Auth без мягкого удаления (`deleteUser(id, false)`).
 
 Исходник: `supabase/functions/delete-account/index.ts`. Деплой: `supabase functions deploy delete-account`.

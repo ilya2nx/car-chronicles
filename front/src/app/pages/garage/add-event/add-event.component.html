@@ -49,6 +49,7 @@
 					<app-refuel-event-form
 						[disabled]="isLoading() || isUploadingPhoto()"
 						[initialEvent]="initialEventForForm()"
+						[suggestedOdometerKm]="suggestedOdometerKm()"
 						(payloadChange)="onFormPayload($event)"
 					/>
 				}
@@ -68,6 +69,13 @@
 				}
 				@case ('wash') {
 					<app-wash-event-form
+						[disabled]="isLoading() || isUploadingPhoto()"
+						[initialEvent]="initialEventForForm()"
+						(payloadChange)="onFormPayload($event)"
+					/>
+				}
+				@case ('expense') {
+					<app-expense-event-form
 						[disabled]="isLoading() || isUploadingPhoto()"
 						[initialEvent]="initialEventForForm()"
 						(payloadChange)="onFormPayload($event)"

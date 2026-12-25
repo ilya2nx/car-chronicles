@@ -64,6 +64,29 @@ describe('insight rules', () => {
 		expect(titles).toContain('Пробег в журнале уменьшился');
 	});
 
+	it('does not invent consumption after a missed fill-up', () => {
+		const insights = buildJournalRuleInsights(
+			[
+				createRefuelEvent({
+					id: 'r1',
+					carId: CAR_ID,
+					date: new Date(2026, 10, 1),
+					odometer: 45000,
+					metadata: { liters: 40, pricePerLiter: 50 },
+				}),
+				createRefuelEvent({
+					id: 'r2',
+					carId: CAR_ID,
+					date: new Date(2026, 11, 1),
+					odometer: 45500,
+					metadata: { liters: 40, pricePerLiter: 50, missedFillUp: true },
+				}),
+			],
+			createInput()
+		);
+		expect(insights.some((insight) => insight.title.includes('л/100'))).toBe(false);
+	});
+
 	it('warns when the last tank is much thirstier than usual', () => {
 		const titles: string[] = titlesOf([
 			createRefuelEvent({

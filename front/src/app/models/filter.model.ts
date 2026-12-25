@@ -35,6 +35,7 @@ export const EVENT_TYPE_FILTER_OPTIONS: { value: EventTypeFilter; label: string 
 	{ value: 'photo', label: 'Фото' },
 	{ value: 'service', label: 'Сервис' },
 	{ value: 'wash', label: 'Мойки' },
+	{ value: 'expense', label: 'Расходы' },
 ];
 
 export const DATE_PRESET_OPTIONS: { value: FilterPreset; label: string }[] = [

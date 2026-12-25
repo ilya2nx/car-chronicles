@@ -42,6 +42,9 @@
 						@if (car.initialMileage !== null && car.initialMileage !== undefined) {
 							<ion-card-subtitle>Пробег: {{ formatMileage(car.initialMileage) }}</ion-card-subtitle>
 						}
+						@if (nearestReminderLine(car); as reminderLine) {
+							<ion-card-subtitle class="car-reminder-line">{{ reminderLine }}</ion-card-subtitle>
+						}
 					</ion-card-header>
 				</ion-card>
 			}

@@ -15,6 +15,7 @@ import {
 	cameraOutline,
 	waterOutline,
 	constructOutline,
+	receiptOutline,
 	shareOutline,
 	createOutline,
 	calendarOutline,
@@ -23,6 +24,7 @@ import {
 	downloadOutline,
 	chevronForwardOutline,
 	chevronDownOutline,
+	chevronUpOutline,
 	trashOutline,
 	checkmarkCircle,
 	addOutline,
@@ -32,6 +34,10 @@ import {
 	warningOutline,
 	informationCircleOutline,
 	checkmarkCircleOutline,
+	alarmOutline,
+	documentTextOutline,
+	checkmarkDoneOutline,
+	cloudOfflineOutline,
 } from 'ionicons/icons';
 
 import { routes } from './app/app.routes';
@@ -49,6 +55,7 @@ addIcons({
 	cameraOutline,
 	waterOutline,
 	constructOutline,
+	receiptOutline,
 	shareOutline,
 	createOutline,
 	calendarOutline,
@@ -57,6 +64,7 @@ addIcons({
 	downloadOutline,
 	chevronForwardOutline,
 	chevronDownOutline,
+	chevronUpOutline,
 	trashOutline,
 	checkmarkCircle,
 	addOutline,
@@ -66,6 +74,10 @@ addIcons({
 	warningOutline,
 	informationCircleOutline,
 	checkmarkCircleOutline,
+	alarmOutline,
+	documentTextOutline,
+	checkmarkDoneOutline,
+	cloudOfflineOutline,
 });
 
 bootstrapApplication(AppComponent, {

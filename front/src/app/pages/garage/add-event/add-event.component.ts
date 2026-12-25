@@ -2,6 +2,8 @@ import { Component, DestroyRef, inject, signal, computed, OnInit, input } from '
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
+import { take } from 'rxjs/operators';
 import {
 	IonHeader,
 	IonToolbar,
@@ -16,21 +18,28 @@ import {
 	IonIcon,
 	ModalController,
 } from '@ionic/angular/standalone';
+import { CarService } from '../../../services/car.service';
 import { EventService } from '../../../services/event.service';
+import { NetworkStatusService } from '../../../services/network-status.service';
 import { StorageService, BUCKET_EVENTS } from '../../../services/storage.service';
 import { getEventsBucketPathFromPublicUrl, getEventImageStoragePath } from '../../../services/event-storage.util';
+import { getCurrentOdometerKm } from '../../../utils/reminder.util';
+import { isLocalOnlyEvent } from '../../../utils/journal-event.util';
+import { NEED_NETWORK_TO_MUTATE_EVENT } from '../../../models/journal-store.model';
 import type { EventTypeName, EventType, CreateEventDto, CarEvent } from '../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from './forms/event-form.payload';
 import { RefuelEventFormComponent } from './forms/refuel-event-form/refuel-event-form.component';
 import { PhotoEventFormComponent } from './forms/photo-event-form/photo-event-form.component';
 import { ServiceEventFormComponent } from './forms/service-event-form/service-event-form.component';
 import { WashEventFormComponent } from './forms/wash-event-form/wash-event-form.component';
+import { ExpenseEventFormComponent } from './forms/expense-event-form/expense-event-form.component';
 
 const EVENT_TYPE_LABELS: Record<EventTypeName, string> = {
 	refuel: 'Заправка',
 	photo: 'Фото',
 	service: 'Техобслуживание',
 	wash: 'Мойка',
+	expense: 'Расход',
 };
 
 @Component({
@@ -56,13 +65,16 @@ const EVENT_TYPE_LABELS: Record<EventTypeName, string> = {
 		PhotoEventFormComponent,
 		ServiceEventFormComponent,
 		WashEventFormComponent,
+		ExpenseEventFormComponent,
 	],
 })
 export class AddEventPage implements OnInit {
 	private readonly route = inject(ActivatedRoute);
 	private readonly router = inject(Router);
+	private readonly carService = inject(CarService);
 	private readonly eventService = inject(EventService);
 	private readonly storageService = inject(StorageService);
+	private readonly network = inject(NetworkStatusService);
 	private readonly modalCtrl = inject(ModalController);
 	private readonly destroyRef = inject(DestroyRef);
 
@@ -73,9 +85,13 @@ export class AddEventPage implements OnInit {
 	private readonly isModalFlag = signal(false);
 	/** carId, переданный при открытии модала (ключ vehicleId в componentProps, чтобы не перезаписывать carId). */
 	private readonly carIdFromModal = signal('');
+	/** Пробег авто, переданный при открытии модала (ключ vehicleOdometerKm в componentProps, чтобы не перезаписывать сигнал). */
+	private readonly odometerFromModal = signal<number | null>(null);
+	private readonly loadedOdometerKm = signal<number | null>(null);
 	readonly carId = computed(
 		() => this.carIdFromModal() || this.carIdInput() || (this.route.snapshot.queryParamMap.get('carId') ?? '')
 	);
+	readonly suggestedOdometerKm = computed<number | null>(() => this.odometerFromModal() ?? this.loadedOdometerKm());
 	readonly isModal = computed(() => this.isModalFlag());
 	readonly eventTypes = signal<EventType[]>([]);
 	readonly eventTypesError = signal<string | null>(null);
@@ -111,6 +127,18 @@ export class AddEventPage implements OnInit {
 			if (typeof vehicleId === 'string' && !this.editEventSignal()) {
 				this.carIdFromModal.set(vehicleId);
 			}
+			const rawSuggestedOdometer: unknown = (this as Record<string, unknown>)['vehicleOdometerKm'];
+			if (
+				typeof rawSuggestedOdometer === 'number' &&
+				Number.isFinite(rawSuggestedOdometer) &&
+				rawSuggestedOdometer >= 0
+			) {
+				this.odometerFromModal.set(rawSuggestedOdometer);
+			}
+		}
+		const resolvedCarId: string = this.carId();
+		if (!this.editEventSignal() && this.suggestedOdometerKm() === null && resolvedCarId !== '') {
+			this.loadSuggestedOdometer(resolvedCarId);
 		}
 		this.eventService
 			.getEventTypes()
@@ -158,6 +186,14 @@ export class AddEventPage implements OnInit {
 
 		const editing: CarEvent | null = this.editEventSignal();
 		if (editing !== null) {
+			if (!isLocalOnlyEvent(editing) && !this.network.isOnline()) {
+				this.errorMessage.set(NEED_NETWORK_TO_MUTATE_EVENT);
+				return;
+			}
+			if (isLocalOnlyEvent(editing)) {
+				this.updateEventFromPayload(type, payload, editing, null, payload.file ?? null);
+				return;
+			}
 			if (payload.file) {
 				this.isUploadingPhoto.set(true);
 				this.uploadAndUpdate(type, payload, editing);
@@ -168,8 +204,7 @@ export class AddEventPage implements OnInit {
 		}
 
 		if (payload.file) {
-			this.isUploadingPhoto.set(true);
-			this.uploadAndCreate(type, payload);
+			this.createEvent(type, payload, null, payload.file);
 			return;
 		}
 		this.createEvent(type, payload, null);
@@ -207,7 +242,8 @@ export class AddEventPage implements OnInit {
 		type: EventTypeName,
 		payload: EventFormPayload,
 		oldEvent: CarEvent,
-		uploadedImageUrl: string | null
+		uploadedImageUrl: string | null,
+		photoFile: File | null = null
 	): void {
 		this.isLoading.set(true);
 		const date: Date = payload.date ?? oldEvent.date;
@@ -215,19 +251,27 @@ export class AddEventPage implements OnInit {
 		const notes = payload.notes ?? null;
 		const cost = payload.cost ?? null;
 		const metadata: Record<string, unknown> = { ...payload.metadata };
-		if (uploadedImageUrl !== null && (type === 'photo' || type === 'wash')) {
+		if (uploadedImageUrl !== null && (type === 'photo' || type === 'wash' || type === 'service')) {
 			metadata['imageUrl'] = uploadedImageUrl;
 		}
+		const finalImageUrl: string | null =
+			typeof metadata['imageUrl'] === 'string' && metadata['imageUrl'].length > 0
+				? (metadata['imageUrl'] as string)
+				: null;
 
 		this.eventService
-			.updateEvent(oldEvent.id, {
-				eventTypeName: type,
-				date,
-				odometer,
-				notes,
-				cost,
-				metadata,
-			})
+			.updateEvent(
+				oldEvent.id,
+				{
+					eventTypeName: type,
+					date,
+					odometer,
+					notes,
+					cost,
+					metadata,
+				},
+				photoFile
+			)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: ({ error }) => {
@@ -236,8 +280,8 @@ export class AddEventPage implements OnInit {
 						this.errorMessage.set(error);
 						return;
 					}
-					if (uploadedImageUrl !== null) {
-						this.removeOldStorageIfReplaced(oldEvent, uploadedImageUrl);
+					if (!isLocalOnlyEvent(oldEvent)) {
+						this.removeOldStorageIfChanged(oldEvent, finalImageUrl);
 					}
 					this.navigateBack(oldEvent.carId);
 				},
@@ -248,43 +292,20 @@ export class AddEventPage implements OnInit {
 			});
 	}
 
-	private removeOldStorageIfReplaced(oldEvent: CarEvent, newPublicUrl: string): void {
+	private removeOldStorageIfChanged(oldEvent: CarEvent, newPublicUrl: string | null): void {
 		const oldPath: string | null = getEventImageStoragePath(oldEvent);
-		const newPath: string | null = getEventsBucketPathFromPublicUrl(newPublicUrl);
-		if (oldPath !== null && newPath !== null && oldPath !== newPath) {
+		const newPath: string | null = newPublicUrl !== null ? getEventsBucketPathFromPublicUrl(newPublicUrl) : null;
+		if (oldPath !== null && oldPath !== newPath) {
 			this.storageService.remove(BUCKET_EVENTS, oldPath).pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
 		}
 	}
 
-	private uploadAndCreate(type: EventTypeName, payload: EventFormPayload): void {
-		const file = payload.file;
-		if (!file) {
-			this.createEvent(type, payload, null);
-			return;
-		}
-		const fileExtension = file.name.split('.').pop() ?? 'jpg';
-		const storagePath = `${this.carId()}/${crypto.randomUUID()}.${fileExtension}`;
-
-		this.storageService
-			.upload(BUCKET_EVENTS, storagePath, file)
-			.pipe(takeUntilDestroyed(this.destroyRef))
-			.subscribe({
-				next: ({ url, error }) => {
-					this.isUploadingPhoto.set(false);
-					if (error) {
-						this.errorMessage.set(error);
-						return;
-					}
-					this.createEvent(type, payload, url ?? null);
-				},
-				error: (err: Error) => {
-					this.isUploadingPhoto.set(false);
-					this.errorMessage.set(err.message ?? 'Ошибка загрузки фото');
-				},
-			});
-	}
-
-	private createEvent(type: EventTypeName, payload: EventFormPayload, imageUrl: string | null): void {
+	private createEvent(
+		type: EventTypeName,
+		payload: EventFormPayload,
+		imageUrl: string | null,
+		photoFile: File | null = null
+	): void {
 		this.isLoading.set(true);
 
 		const date = payload.date ?? new Date();
@@ -292,7 +313,7 @@ export class AddEventPage implements OnInit {
 		const notes = payload.notes ?? null;
 		const cost = payload.cost ?? null;
 		const metadata = { ...payload.metadata };
-		if (imageUrl && (type === 'photo' || type === 'wash')) {
+		if (imageUrl && (type === 'photo' || type === 'wash' || type === 'service')) {
 			metadata['imageUrl'] = imageUrl;
 		}
 
@@ -308,7 +329,7 @@ export class AddEventPage implements OnInit {
 		};
 
 		this.eventService
-			.createEvent(dto)
+			.createEvent(dto, photoFile)
 			.pipe(takeUntilDestroyed(this.destroyRef))
 			.subscribe({
 				next: ({ data, error }) => {
@@ -354,5 +375,17 @@ export class AddEventPage implements OnInit {
 		this.currentPayload.set(null);
 		this.formValid.set(false);
 		this.errorMessage.set(null);
+	}
+
+	private loadSuggestedOdometer(carId: string): void {
+		forkJoin({
+			car: this.carService.getCarById(carId),
+			events: this.eventService.getEventsByCarId(carId),
+		})
+			.pipe(take(1), takeUntilDestroyed(this.destroyRef))
+			.subscribe(({ car, events }) => {
+				const odometerKm: number | null = getCurrentOdometerKm(car.data?.initialMileage, events.data ?? []);
+				this.loadedOdometerKm.set(odometerKm);
+			});
 	}
 }

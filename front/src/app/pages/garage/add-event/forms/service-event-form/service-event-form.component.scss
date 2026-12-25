@@ -1,3 +1,56 @@
 :host {
 	display: block;
 }
+
+.photo-section {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.photo-preview {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+
+	ion-img {
+		width: 160px;
+		height: 120px;
+		object-fit: cover;
+		border-radius: 8px;
+		background: var(--ion-color-light);
+	}
+}
+
+.photo-upload {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	cursor: pointer;
+	border: none;
+	background: transparent;
+	padding: 0;
+	margin: 0;
+	font: inherit;
+
+	&:disabled {
+		cursor: default;
+		opacity: 0.7;
+	}
+}
+
+.photo-placeholder {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 160px;
+	height: 120px;
+	border: 2px dashed var(--ion-color-medium);
+	border-radius: 8px;
+	color: var(--ion-color-medium);
+	font-size: 0.875rem;
+	text-align: center;
+	padding: 8px;
+}

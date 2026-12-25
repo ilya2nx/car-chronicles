@@ -6,13 +6,10 @@ import { EMPTY, of } from 'rxjs';
 import { catchError, mergeMap, tap } from 'rxjs/operators';
 import type { CarEvent } from '../../../../../models/event.model';
 import type { EventFormPayload, EventFormPayloadChange } from '../event-form.payload';
+import { eventFormIsoDateToDate, formOdometerToKilometers, toEventFormIsoDate } from '../event-form.util';
 import { PhotoCaptureService } from '../../../../../services/photo-capture.service';
 import { SettingsService } from '../../../../../services/settings.service';
-import {
-	displayDistanceToKilometers,
-	getDistanceUnitLabel,
-	kilometersToDisplay,
-} from '../../../../../utils/units-format.util';
+import { getDistanceUnitLabel, kilometersToDisplay } from '../../../../../utils/units-format.util';
 
 @Component({
 	selector: 'app-photo-event-form',
@@ -33,7 +30,7 @@ export class PhotoEventFormComponent implements OnInit {
 	readonly payloadChange = output<EventFormPayloadChange>();
 
 	form: FormGroup = this.fb.nonNullable.group({
-		eventDate: [new Date().toISOString().slice(0, 10), [Validators.required]],
+		eventDate: [toEventFormIsoDate(), [Validators.required]],
 		notes: [''],
 		odometer: [null as number | null, [Validators.min(0)]],
 	});
@@ -53,7 +50,7 @@ export class PhotoEventFormComponent implements OnInit {
 			this.photoPreviewUrl.set(init.metadata.imageUrl);
 			this.storedOdometerKm = init.odometer ?? null;
 			this.form.patchValue({
-				eventDate: init.date.toISOString().slice(0, 10),
+				eventDate: toEventFormIsoDate(init.date),
 				notes: init.notes ?? '',
 				odometer:
 					init.odometer !== null && init.odometer !== undefined
@@ -106,19 +103,13 @@ export class PhotoEventFormComponent implements OnInit {
 	private emitPayload(): void {
 		const raw: Record<string, unknown> = this.form.getRawValue() as Record<string, unknown>;
 		const dateStr: string = raw['eventDate'] as string;
-		const date: Date = dateStr ? new Date(dateStr + 'T12:00:00') : new Date();
+		const date: Date = eventFormIsoDateToDate(dateStr);
 		const notes: string | null = (raw['notes'] as string)?.trim() || null;
-		const odometerRaw: unknown = raw['odometer'];
-		const odometerValue: number | null =
-			odometerRaw !== null && odometerRaw !== undefined && odometerRaw !== ''
-				? typeof odometerRaw === 'number'
-					? odometerRaw
-					: parseFloat(String(odometerRaw))
-				: null;
-		const odometer: number | null =
-			odometerValue !== null && !Number.isNaN(odometerValue)
-				? displayDistanceToKilometers(odometerValue, this.settings.distanceUnit(), this.storedOdometerKm)
-				: null;
+		const odometer: number | null = formOdometerToKilometers(
+			raw['odometer'],
+			this.settings.distanceUnit(),
+			this.storedOdometerKm
+		);
 		const hasImage: boolean = !!this.photoFile || !!this.existingImageUrl;
 		const valid: boolean = this.form.valid && hasImage;
 		const keptUrl: string = this.photoFile ? '' : (this.existingImageUrl ?? '');

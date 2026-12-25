@@ -20,7 +20,7 @@
 1. Фича делается и проверяется в `dev`.
 2. Pull request из `dev` в `main`. На PR снова запускается CI.
 3. После merge в `main` workflow `.github/workflows/github-pages.yml` запускается сам. Его можно запустить вручную из Actions, только с ветки `main`.
-4. В `front` выполняются lint, unit-тесты и `npm run build -- --base-href /car-chronicles/`.
+4. В `front` выполняются lint, `npm test` (он сам собирает environment из secrets) и `npm run build -- --base-href /car-chronicles/`.
 5. `SUPABASE_URL` и `SUPABASE_ANON_KEY` берутся из secrets репозитория.
 6. `index.html` копируется в `404.html`, чтобы маршруты SPA открывались напрямую.
 7. GitHub Pages публикует `front/www`. Если lint или тесты красные, сайт не обновляется.

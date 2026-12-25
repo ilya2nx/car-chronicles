@@ -89,6 +89,15 @@ describe('stats-cache.util', () => {
 		expect(laterKey).not.toBe(baseKey);
 	});
 
+	it('changes the cache key when a refuel tank flag changes', () => {
+		const originalEvents: CarEvent[] = [createRefuelEvent({ metadata: { liters: 40, fullTank: true } })];
+		const updatedEvents: CarEvent[] = [createRefuelEvent({ metadata: { liters: 40, fullTank: false } })];
+
+		expect(buildStatsCacheKey(updatedEvents, createInput())).not.toBe(
+			buildStatsCacheKey(originalEvents, createInput())
+		);
+	});
+
 	it('changes the cache key when service type changes', () => {
 		const originalEvents: CarEvent[] = [createServiceEvent({ metadata: { serviceType: 'Масло' } })];
 		const updatedEvents: CarEvent[] = [createServiceEvent({ metadata: { serviceType: 'Фильтр' } })];

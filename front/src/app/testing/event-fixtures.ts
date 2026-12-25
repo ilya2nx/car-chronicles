@@ -1,5 +1,5 @@
 import type { Car } from '../models/car.model';
-import type { PhotoEvent, RefuelEvent, ServiceEvent, WashEvent } from '../models/event.model';
+import type { ExpenseEvent, PhotoEvent, RefuelEvent, ServiceEvent, WashEvent } from '../models/event.model';
 import type { UserProfile } from '../models/user.model';
 
 const DEFAULT_DATE: Date = new Date('2026-03-15T12:00:00');
@@ -64,6 +64,22 @@ export function createServiceEvent(overrides: Partial<ServiceEvent> = {}): Servi
 		cost: 15000,
 		createdAt: DEFAULT_DATE,
 		metadata: { serviceType: 'Замена масла' },
+		...overrides,
+	};
+}
+
+export function createExpenseEvent(overrides: Partial<ExpenseEvent> = {}): ExpenseEvent {
+	return {
+		id: 'event-expense',
+		carId: 'car-1',
+		eventTypeId: 5,
+		eventTypeName: 'expense',
+		date: DEFAULT_DATE,
+		odometer: 12250,
+		notes: null,
+		cost: 12000,
+		createdAt: DEFAULT_DATE,
+		metadata: { category: 'insurance' },
 		...overrides,
 	};
 }

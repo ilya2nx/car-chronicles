@@ -1,5 +1,11 @@
 import { DEFAULT_EVENT_FILTER, type EventFilter } from '../models/filter.model';
-import { createPhotoEvent, createRefuelEvent, createServiceEvent, createWashEvent } from '../testing/event-fixtures';
+import {
+	createExpenseEvent,
+	createPhotoEvent,
+	createRefuelEvent,
+	createServiceEvent,
+	createWashEvent,
+} from '../testing/event-fixtures';
 import {
 	applyEventFilter,
 	cloneEventFilter,
@@ -125,6 +131,17 @@ describe('event-filter.util', () => {
 			const filtered = applyEventFilter(events, { ...DEFAULT_EVENT_FILTER, eventType: 'wash' });
 
 			expect(filtered.map((event) => event.id)).toEqual(['wash-1']);
+		});
+
+		it('filters expense events by type', () => {
+			const eventsWithExpense = [
+				...events,
+				createExpenseEvent({ id: 'expense-1', date: new Date(2026, 2, 12), cost: 12000 }),
+			];
+
+			const filtered = applyEventFilter(eventsWithExpense, { ...DEFAULT_EVENT_FILTER, eventType: 'expense' });
+
+			expect(filtered.map((event) => event.id)).toEqual(['expense-1']);
 		});
 
 		it('filters by last 7 days', () => {

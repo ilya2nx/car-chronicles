@@ -1,13 +1,10 @@
 <ion-list [formGroup]="form" lines="inset" class="form-list-group">
 	<ion-item>
-		<ion-label position="stacked">Дата *</ion-label>
-		<ion-input formControlName="date" type="date" [disabled]="disabled()"></ion-input>
-	</ion-item>
-	<ion-item>
 		<ion-label position="stacked">Количество литров *</ion-label>
 		<ion-input
 			formControlName="liters"
 			type="number"
+			inputmode="decimal"
 			min="0"
 			step="0.01"
 			placeholder="0"
@@ -15,31 +12,114 @@
 		></ion-input>
 	</ion-item>
 	@if (form.get('liters')?.invalid && form.get('liters')?.touched) {
-		<ion-item lines="none">
+		<ion-item lines="none" class="refuel-validation-item">
 			<ion-label color="danger">Укажите количество литров</ion-label>
 		</ion-item>
 	}
+
+	<div class="refuel-money-grid">
+		<ion-item class="refuel-money-cell">
+			<ion-label position="stacked">Сумма ({{ currencySymbol }}) *</ion-label>
+			<ion-input
+				formControlName="totalCost"
+				type="number"
+				inputmode="decimal"
+				min="0"
+				step="0.01"
+				placeholder="0"
+				[disabled]="disabled()"
+			></ion-input>
+		</ion-item>
+		<ion-item class="refuel-money-cell">
+			<ion-label position="stacked">Цена/л ({{ currencySymbol }}) *</ion-label>
+			<ion-input
+				formControlName="pricePerLiter"
+				type="number"
+				inputmode="decimal"
+				min="0"
+				step="0.01"
+				placeholder="0"
+				[disabled]="disabled()"
+			></ion-input>
+		</ion-item>
+	</div>
+	<p class="refuel-field-hint">Достаточно указать сумму или цену за литр — второе поле посчитается само</p>
+	@if (showAmountError) {
+		<ion-item lines="none" class="refuel-validation-item">
+			<ion-label color="danger">Укажите сумму заправки или цену за литр</ion-label>
+		</ion-item>
+	}
+
 	<ion-item>
-		<ion-label position="stacked">Цена за литр ({{ currencySymbol }})</ion-label>
+		<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
 		<ion-input
-			formControlName="pricePerLiter"
+			formControlName="odometer"
 			type="number"
+			inputmode="numeric"
 			min="0"
-			step="0.01"
-			placeholder="0"
+			placeholder="Опционально"
 			[disabled]="disabled()"
 		></ion-input>
 	</ion-item>
+	@if (suggestedOdometerLabel; as odometerHint) {
+		<div class="refuel-odometer-hint">
+			<span>Последний пробег: {{ odometerHint }}</span>
+			@if (canRestoreSuggestedOdometer) {
+				<ion-button
+					type="button"
+					fill="clear"
+					size="small"
+					class="refuel-odometer-restore"
+					[disabled]="disabled()"
+					(click)="applySuggestedOdometer()"
+				>
+					Подставить
+				</ion-button>
+			}
+		</div>
+	}
+
 	<ion-item>
-		<ion-label>Общая сумма ({{ currencySymbol }})</ion-label>
-		<span slot="end" class="refuel-readonly-value">{{ refuelTotalFormatted }}</span>
+		<ion-toggle formControlName="fullTank" justify="space-between" [disabled]="disabled()">Полный бак</ion-toggle>
 	</ion-item>
+
 	<ion-item>
-		<ion-label position="stacked">Пробег ({{ distanceUnitLabel }})</ion-label>
-		<ion-input formControlName="odometer" type="number" min="0" placeholder="0" [disabled]="disabled()"></ion-input>
+		<ion-label position="stacked">Дата *</ion-label>
+		<ion-input formControlName="date" type="date" [disabled]="disabled()"></ion-input>
 	</ion-item>
-	<ion-item>
-		<ion-label position="stacked">Комментарий</ion-label>
-		<ion-textarea formControlName="notes" placeholder="Опционально" [disabled]="disabled()" rows="2"></ion-textarea>
+
+	<ion-item
+		button
+		detail="false"
+		lines="none"
+		class="refuel-extra-toggle"
+		[disabled]="disabled()"
+		(click)="toggleExtraFields()"
+	>
+		<ion-label>{{
+			showExtraFields() ? 'Скрыть дополнительные поля' : 'Дополнительно (пропуск, комментарий)'
+		}}</ion-label>
+		<ion-icon
+			slot="end"
+			[name]="showExtraFields() ? 'chevron-up-outline' : 'chevron-down-outline'"
+			aria-hidden="true"
+		></ion-icon>
 	</ion-item>
+
+	@if (showExtraFields()) {
+		<ion-item>
+			<ion-toggle formControlName="missedFillUp" justify="space-between" [disabled]="disabled()"
+				>Пропущена заправка</ion-toggle
+			>
+		</ion-item>
+		<ion-item>
+			<ion-label position="stacked">Комментарий</ion-label>
+			<ion-textarea
+				formControlName="notes"
+				placeholder="Опционально"
+				[disabled]="disabled()"
+				rows="2"
+			></ion-textarea>
+		</ion-item>
+	}
 </ion-list>

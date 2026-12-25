@@ -89,13 +89,16 @@ export function buildStatsCacheKey(events: CarEvent[], input: StatsCalculationIn
 
 function getEventCacheDetail(event: CarEvent): string {
 	if (event.eventTypeName === 'refuel') {
-		return String(event.metadata.liters);
+		return [event.metadata.liters, event.metadata.fullTank ?? '', event.metadata.missedFillUp ?? ''].join(':');
 	}
 	if (event.eventTypeName === 'service') {
 		return event.metadata.serviceType;
 	}
 	if (event.eventTypeName === 'wash') {
 		return event.metadata.washType;
+	}
+	if (event.eventTypeName === 'expense') {
+		return event.metadata.category;
 	}
 	return '';
 }

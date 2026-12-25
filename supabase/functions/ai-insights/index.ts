@@ -7,7 +7,7 @@ import {
 	type InsightsPayload,
 	type PublicInsight,
 } from './safety.ts';
-import { buildRuleInsights, type RuleJournalEvent } from './rules.ts';
+import { averageHonestLitersPer100Km, buildRuleInsights, type RuleJournalEvent } from './rules.ts';
 
 const PERIODS = ['all', 'last30days', 'last90days', 'last365days', 'currentYear', 'custom'] as const;
 const CURRENCIES = ['RUB', 'USD', 'EUR'] as const;
@@ -306,6 +306,9 @@ function summarizeJournal(car: CarRow, events: EventRow[], request: InsightsRequ
 		.sort((left: EventRow, right: EventRow) => right.date.localeCompare(left.date))
 		.slice(0, 12)
 		.map((event: EventRow) => toPromptEvent(event));
+	const honestConsumption: number | null = averageHonestLitersPer100Km(
+		scoped.map((event: EventRow) => toRuleEvent(event))
+	);
 
 	const daysSinceService: number | null = latestService === null ? null : daysBetween(latestService, new Date());
 	const currentMileage: number = odometers.length > 0 ? Math.max(...odometers) : (car.initial_mileage ?? 0);
@@ -342,7 +345,7 @@ function summarizeJournal(car: CarRow, events: EventRow[], request: InsightsRequ
 				refuelCost: roundMoney(refuelCost),
 				serviceCost: roundMoney(serviceCost),
 				washCost: roundMoney(washCost),
-				avgLitersPer100: mileageKm > 0 && totalLiters > 0 ? roundNumber((totalLiters / mileageKm) * 100) : null,
+				avgLitersPer100: honestConsumption === null ? null : roundNumber(honestConsumption),
 				costPerDistance:
 					mileageKm > 0 ? roundNumber(totalCost / displayDistance(mileageKm, request.distanceUnit)) : null,
 				distance: roundNumber(displayDistance(mileageKm, request.distanceUnit)),
@@ -363,6 +366,8 @@ function toPromptEvent(event: EventRow): Record<string, unknown> {
 	};
 	if (eventType === 'refuel') {
 		promptEvent['liters'] = typeof event.metadata?.['liters'] === 'number' ? event.metadata['liters'] : null;
+		promptEvent['fullTank'] = event.metadata?.['full_tank'] !== false;
+		promptEvent['missedFillUp'] = event.metadata?.['missed_fill_up'] === true;
 	}
 	if (eventType === 'service') {
 		promptEvent['serviceType'] = sanitizeUntrustedText(event.metadata?.['service_type'], 40);
@@ -430,6 +435,8 @@ function ruleInsights(carId: string, events: EventRow[], request: InsightsReques
 function toRuleEvent(event: EventRow): RuleJournalEvent {
 	const liters: unknown = event.metadata?.['liters'];
 	const pricePerLiter: unknown = event.metadata?.['price_per_liter'];
+	const fullTank: unknown = event.metadata?.['full_tank'];
+	const missedFillUp: unknown = event.metadata?.['missed_fill_up'];
 	return {
 		date: new Date(event.date),
 		odometer: typeof event.odometer === 'number' ? event.odometer : null,
@@ -437,6 +444,8 @@ function toRuleEvent(event: EventRow): RuleJournalEvent {
 		type: readEventType(event),
 		liters: typeof liters === 'number' ? liters : null,
 		pricePerLiter: typeof pricePerLiter === 'number' ? pricePerLiter : null,
+		fullTank: typeof fullTank === 'boolean' ? fullTank : null,
+		missedFillUp: missedFillUp === true,
 		serviceType: sanitizeUntrustedText(event.metadata?.['service_type'], 40),
 	};
 }

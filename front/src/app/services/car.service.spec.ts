@@ -6,6 +6,8 @@ import { createUserProfile } from '../testing/event-fixtures';
 import { createThenableQuery } from '../testing/supabase-query.mock';
 import { AuthService } from './auth.service';
 import { CarService } from './car.service';
+import { JournalStoreService } from './journal-store.service';
+import { createJournalStoreMock } from '../testing/journal-store.mock';
 
 describe('CarService', () => {
 	let service: CarService;
@@ -43,6 +45,7 @@ describe('CarService', () => {
 						userId: 'user-1',
 					},
 				},
+				{ provide: JournalStoreService, useValue: createJournalStoreMock() },
 				{
 					provide: SUPABASE_CLIENT,
 					useValue: {

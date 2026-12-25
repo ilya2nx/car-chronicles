@@ -3,7 +3,11 @@ import { Observable, from, of } from 'rxjs';
 import { map, catchError, switchMap } from 'rxjs/operators';
 import { SUPABASE_CLIENT } from '../core/supabase';
 import { Car, CreateCarDto, UpdateCarDto } from '../models/car.model';
+import type { JournalSnapshot } from '../models/journal-store.model';
+import { isNetworkFailure } from '../utils/network-error.util';
 import { AuthService } from './auth.service';
+import { JournalStoreService } from './journal-store.service';
+import { NetworkStatusService } from './network-status.service';
 
 interface CarRow {
 	id: string;
@@ -48,6 +52,8 @@ function toDbCar(dto: CreateCarDto | UpdateCarDto): Record<string, unknown> {
 export class CarService {
 	private readonly supabase = inject(SUPABASE_CLIENT);
 	private readonly auth = inject(AuthService);
+	private readonly journalStore = inject(JournalStoreService);
+	private readonly network = inject(NetworkStatusService);
 
 	/**
 	 * Список автомобилей текущего пользователя.
@@ -57,19 +63,7 @@ export class CarService {
 			map((authState) => authState.user?.id ?? null),
 			switchMap((userId) => {
 				if (!userId) return of({ data: [], error: null });
-				return from(
-					this.supabase
-						.from('cars')
-						.select('*')
-						.eq('user_id', userId)
-						.order('created_at', { ascending: false })
-				).pipe(
-					map(({ data, error }) => ({
-						data: (data ?? []).map((row) => mapCarFromDb(row as CarRow)),
-						error: error?.message ?? null,
-					})),
-					catchError((err) => of({ data: [], error: err.message }))
-				);
+				return from(this.loadCars(userId));
 			})
 		);
 	}
@@ -78,13 +72,7 @@ export class CarService {
 	 * Один автомобиль по id (с проверкой владельца через RLS).
 	 */
 	public getCarById(id: string): Observable<{ data: Car | null; error: string | null }> {
-		return from(this.supabase.from('cars').select('*').eq('id', id).single()).pipe(
-			map(({ data, error }) => ({
-				data: data ? mapCarFromDb(data as CarRow) : null,
-				error: error?.message ?? null,
-			})),
-			catchError((err) => of({ data: null, error: err.message }))
-		);
+		return from(this.loadCarById(id));
 	}
 
 	/**
@@ -145,5 +133,71 @@ export class CarService {
 			map(({ error }) => ({ error: error?.message ?? null })),
 			catchError((err) => of({ error: err.message }))
 		);
+	}
+
+	private async loadCars(userId: string): Promise<{ data: Car[]; error: string | null }> {
+		if (this.network.isOnline()) {
+			try {
+				const { data, error } = await this.supabase
+					.from('cars')
+					.select('*')
+					.eq('user_id', userId)
+					.order('created_at', { ascending: false });
+				if (!error) {
+					const cars: Car[] = (data ?? []).map((row) => mapCarFromDb(row as CarRow));
+					await this.journalStore.saveCars(userId, cars);
+					return { data: cars, error: null };
+				}
+				if (!isNetworkFailure(error.message, this.network.isOnline())) {
+					return { data: [], error: error.message };
+				}
+			} catch (err) {
+				const message: string = err instanceof Error ? err.message : 'Ошибка загрузки авто';
+				if (!isNetworkFailure(message, this.network.isOnline())) {
+					return { data: [], error: message };
+				}
+			}
+		}
+		const snapshot: JournalSnapshot | null = await this.journalStore.loadSnapshot(userId);
+		if (snapshot !== null) {
+			return { data: snapshot.cars, error: null };
+		}
+		return { data: [], error: 'Нет сети' };
+	}
+
+	private async loadCarById(id: string): Promise<{ data: Car | null; error: string | null }> {
+		const userId: string | null = this.auth.userId;
+		if (this.network.isOnline()) {
+			try {
+				const { data, error } = await this.supabase.from('cars').select('*').eq('id', id).single();
+				if (!error && data) {
+					const car: Car = mapCarFromDb(data as CarRow);
+					if (userId !== null) {
+						const snapshot: JournalSnapshot | null = await this.journalStore.loadSnapshot(userId);
+						const cars: Car[] = snapshot?.cars ?? [];
+						const nextCars: Car[] = [...cars.filter((item: Car) => item.id !== car.id), car];
+						await this.journalStore.saveCars(userId, nextCars);
+					}
+					return { data: car, error: null };
+				}
+				if (error && !isNetworkFailure(error.message, this.network.isOnline())) {
+					return { data: null, error: error.message };
+				}
+			} catch (err) {
+				const message: string = err instanceof Error ? err.message : 'Ошибка загрузки авто';
+				if (!isNetworkFailure(message, this.network.isOnline())) {
+					return { data: null, error: message };
+				}
+			}
+		}
+		if (userId === null) {
+			return { data: null, error: 'Нет сети' };
+		}
+		const snapshot: JournalSnapshot | null = await this.journalStore.loadSnapshot(userId);
+		const cached: Car | undefined = snapshot?.cars.find((car: Car) => car.id === id);
+		if (cached !== undefined) {
+			return { data: cached, error: null };
+		}
+		return { data: null, error: snapshot === null ? 'Нет сети' : null };
 	}
 }

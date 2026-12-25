@@ -77,9 +77,22 @@ ion-card.event-card-inner {
 	line-height: 1.3;
 }
 
+.event-card-odometer {
+	margin: 0 0 4px;
+	font-size: 0.8125rem;
+	color: var(--ion-color-medium-shade);
+}
+
 .event-card-cost {
 	margin: 0;
 	font-size: 1rem;
 	font-weight: 600;
 	color: var(--ion-color-primary);
+}
+
+.event-card-sync {
+	margin: 6px 0 0;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--ion-color-warning-shade, #e0ac08);
 }

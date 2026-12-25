@@ -2,6 +2,7 @@ import type { CarEvent, RefuelEvent, ServiceEvent } from '../models/event.model'
 import type { AiInsight, AiInsightPriority, AiInsightType } from '../models/ai-insight.model';
 import type { CurrencyCode, DistanceUnit } from '../models/settings.model';
 import type { StatsCalculationInput } from '../models/stats.model';
+import { buildValidFuelIntervals, collectRefuelEvents, type FuelConsumptionInterval } from './fuel-consumption.util';
 import { filterEventsForStats, getStatsDateRange } from './stats.util';
 import { formatDistance, formatMoney, getDistanceUnitLabel, KILOMETERS_PER_MILE } from './units-format.util';
 
@@ -71,9 +72,10 @@ export function buildJournalRuleInsights(events: CarEvent[], input: StatsCalcula
 	const mileageKm: number = calculateMileageKm(scopedEvents);
 	const totalCost: number = sumCost(scopedEvents);
 	const washCost: number = sumCost(scopedEvents.filter((event: CarEvent) => event.eventTypeName === 'wash'));
+	const expenseCost: number = sumCost(scopedEvents.filter((event: CarEvent) => event.eventTypeName === 'expense'));
 	const serviceCost: number = sumCost(serviceEvents);
 	const refuelCost: number = sumCost(refuelEvents);
-	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(refuelsWithOdometer);
+	const intervals: ConsumptionInterval[] = buildConsumptionIntervals(collectRefuelEvents(scopedEvents));
 	const plausibleIntervals: ConsumptionInterval[] = intervals.filter(isPlausibleInterval);
 
 	if (refuelEvents.length < 2) {
@@ -330,7 +332,7 @@ export function buildJournalRuleInsights(events: CarEvent[], input: StatsCalcula
 				'info',
 				'low',
 				`За период потрачено ${formatMoney(totalCost, input.currency, 0)}`,
-				`В среднем ${formatMoney(totalCost / Math.max(monthSpends.length, 1), input.currency, 0)} в месяц. Самая крупная статья — ${mainSpendCategory(refuelCost, washCost, serviceCost)}.`,
+				`В среднем ${formatMoney(totalCost / Math.max(monthSpends.length, 1), input.currency, 0)} в месяц. Самая крупная статья — ${mainSpendCategory(refuelCost, washCost, serviceCost, expenseCost)}.`,
 				'/tabs/stats'
 			)
 		);
@@ -446,22 +448,11 @@ function findOdometerRollback(events: CarEvent[]): CarEvent | null {
 }
 
 function buildConsumptionIntervals(refuels: RefuelEvent[]): ConsumptionInterval[] {
-	const sortedRefuels: RefuelEvent[] = [...refuels].sort(compareByDate);
-	const intervals: ConsumptionInterval[] = [];
-	for (let index = 1; index < sortedRefuels.length; index += 1) {
-		const previousRefuel: RefuelEvent = sortedRefuels[index - 1];
-		const currentRefuel: RefuelEvent = sortedRefuels[index];
-		const distanceKm: number = (currentRefuel.odometer ?? 0) - (previousRefuel.odometer ?? 0);
-		if (distanceKm <= 0) {
-			continue;
-		}
-		intervals.push({
-			dateFrom: previousRefuel.date,
-			dateTo: currentRefuel.date,
-			litersPer100Km: (currentRefuel.metadata.liters / distanceKm) * 100,
-		});
-	}
-	return intervals;
+	return buildValidFuelIntervals(refuels).map((interval: FuelConsumptionInterval) => ({
+		dateFrom: interval.dateFrom,
+		dateTo: interval.dateTo,
+		litersPer100Km: interval.litersPer100Km,
+	}));
 }
 
 function isPlausibleInterval(interval: ConsumptionInterval): boolean {
@@ -523,7 +514,10 @@ function findFrequentServiceType(events: ServiceEvent[]): string {
 	return winner;
 }
 
-function mainSpendCategory(refuelCost: number, washCost: number, serviceCost: number): string {
+function mainSpendCategory(refuelCost: number, washCost: number, serviceCost: number, expenseCost: number): string {
+	if (expenseCost >= serviceCost && expenseCost >= washCost && expenseCost >= refuelCost && expenseCost > 0) {
+		return 'прочие расходы';
+	}
 	if (serviceCost >= refuelCost && serviceCost >= washCost && serviceCost > 0) {
 		return 'сервис';
 	}

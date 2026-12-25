@@ -1,10 +1,16 @@
 import type { CarEvent, EventTypeName } from '../../models/event.model';
+import type { DistanceUnit } from '../../models/settings.model';
+import { formatDistance } from '../../utils/units-format.util';
+import { getExpenseCategoryLabel } from '../../utils/expense-category.util';
+
+export { getEventCardDateTime } from '../../utils/event-feed.util';
 
 const EVENT_ICON_MAP: Record<EventTypeName, string> = {
 	refuel: 'flash',
 	photo: 'camera',
 	wash: 'water',
 	service: 'construct',
+	expense: 'receipt',
 };
 
 /**
@@ -21,7 +27,17 @@ export function getEventDescription(event: CarEvent): string {
 	switch (event.eventTypeName) {
 		case 'refuel': {
 			const liters = event.metadata?.liters;
-			return typeof liters === 'number' ? `Заправка • ${liters} л` : 'Заправка';
+			if (typeof liters !== 'number') {
+				return 'Заправка';
+			}
+			const parts: string[] = [`Заправка • ${liters} л`];
+			if (event.metadata.fullTank === false) {
+				parts.push('неполный бак');
+			}
+			if (event.metadata.missedFillUp === true) {
+				parts.push('пропуск');
+			}
+			return parts.join(' • ');
 		}
 		case 'photo':
 			return event.notes?.trim() || 'Фото';
@@ -31,19 +47,34 @@ export function getEventDescription(event: CarEvent): string {
 		}
 		case 'service':
 			return event.metadata?.serviceType?.trim() || 'Техническое обслуживание';
+		case 'expense':
+			return `Расход • ${getExpenseCategoryLabel(event.metadata?.category)}`;
 		default:
 			return 'Событие';
 	}
 }
 
 /**
- * URL фото события (если есть): photo — imageUrl, wash — imageUrl в metadata.
+ * Пробег события в единицах настроек. Без одометра строка не показывается.
+ */
+export function getEventOdometerLabel(event: CarEvent, unit: DistanceUnit): string | null {
+	if (event.odometer === null || event.odometer === undefined) {
+		return null;
+	}
+	return formatDistance(event.odometer, unit);
+}
+
+/**
+ * URL фото события (если есть): photo — imageUrl, wash / service — imageUrl в metadata.
  */
 export function getEventImageUrl(event: CarEvent): string | null {
 	if (event.eventTypeName === 'photo' && event.metadata?.imageUrl) {
 		return event.metadata.imageUrl as string;
 	}
 	if (event.eventTypeName === 'wash' && event.metadata?.imageUrl) {
+		return event.metadata.imageUrl as string;
+	}
+	if (event.eventTypeName === 'service' && event.metadata?.imageUrl) {
 		return event.metadata.imageUrl as string;
 	}
 	return null;

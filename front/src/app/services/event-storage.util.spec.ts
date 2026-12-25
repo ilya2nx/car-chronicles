@@ -1,4 +1,4 @@
-import { createPhotoEvent, createRefuelEvent, createWashEvent } from '../testing/event-fixtures';
+import { createPhotoEvent, createRefuelEvent, createServiceEvent, createWashEvent } from '../testing/event-fixtures';
 import { getEventImageStoragePath, getEventsBucketPathFromPublicUrl } from './event-storage.util';
 
 describe('event-storage.util', () => {
@@ -19,7 +19,7 @@ describe('event-storage.util', () => {
 		expect(getEventsBucketPathFromPublicUrl('https://cdn.example.com/photo.jpg')).toBeNull();
 	});
 
-	it('reads storage path from photo and wash metadata', () => {
+	it('reads storage path from photo, wash and service metadata', () => {
 		expect(getEventImageStoragePath(createPhotoEvent())).toBe('car-1/photo.jpg');
 		expect(
 			getEventImageStoragePath(
@@ -31,6 +31,16 @@ describe('event-storage.util', () => {
 				})
 			)
 		).toBe('car-1/wash.jpg');
+		expect(
+			getEventImageStoragePath(
+				createServiceEvent({
+					metadata: {
+						serviceType: 'ТО',
+						imageUrl: 'https://example.supabase.co/storage/v1/object/public/events/car-1/receipt.jpg',
+					},
+				})
+			)
+		).toBe('car-1/receipt.jpg');
 		expect(getEventImageStoragePath(createRefuelEvent())).toBeNull();
 	});
 });

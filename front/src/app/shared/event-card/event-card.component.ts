@@ -13,7 +13,13 @@ import {
 import type { CarEvent } from '../../models/event.model';
 import { SettingsService } from '../../services/settings.service';
 import { formatMoney } from '../../utils/units-format.util';
-import { getEventIcon, getEventDescription, getEventImageUrl } from './event-card.util';
+import {
+	getEventIcon,
+	getEventDescription,
+	getEventImageUrl,
+	getEventOdometerLabel,
+	getEventCardDateTime,
+} from './event-card.util';
 
 @Component({
 	selector: 'app-event-card',
@@ -66,6 +72,24 @@ export class EventCardComponent {
 
 	protected formatCost(cost: number): string {
 		return formatMoney(cost, this.settings.currency(), 2);
+	}
+
+	protected formattedOdometer(ev: CarEvent): string | null {
+		return getEventOdometerLabel(ev, this.settings.distanceUnit());
+	}
+
+	protected eventCardDateTime(ev: CarEvent): Date {
+		return getEventCardDateTime(ev.date, ev.createdAt);
+	}
+
+	protected syncLabel(ev: CarEvent): string | null {
+		if (ev.syncStatus === 'pending') {
+			return 'Ожидает отправки';
+		}
+		if (ev.syncStatus === 'conflict') {
+			return 'Конфликт';
+		}
+		return null;
 	}
 
 	protected onCardPointerDown(ev: PointerEvent): void {

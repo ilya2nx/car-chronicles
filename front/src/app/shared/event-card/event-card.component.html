@@ -16,7 +16,7 @@
 				<ion-card-header class="event-card-header">
 					<ion-icon [name]="getIcon(event())" class="event-card-icon" aria-hidden="true"></ion-icon>
 					<div class="event-card-meta">
-						<span class="event-card-date">{{ event().date | date: 'd MMM y, HH:mm' }}</span>
+						<span class="event-card-date">{{ eventCardDateTime(event()) | date: 'd MMM y, HH:mm' }}</span>
 						@if (carLabel(); as label) {
 							<span class="event-card-car">{{ label }}</span>
 						}
@@ -24,8 +24,14 @@
 				</ion-card-header>
 				<ion-card-content class="event-card-content">
 					<p class="event-card-description">{{ getDescription(event()) }}</p>
+					@if (formattedOdometer(event()); as odometerLabel) {
+						<p class="event-card-odometer">{{ odometerLabel }}</p>
+					}
 					@if (hasCost(event())) {
 						<p class="event-card-cost">{{ formatCost(event().cost!) }}</p>
+					}
+					@if (syncLabel(event()); as label) {
+						<p class="event-card-sync">{{ label }}</p>
 					}
 				</ion-card-content>
 			</ion-card>
@@ -40,13 +46,19 @@
 			<ion-card-header class="event-card-header">
 				<ion-icon [name]="getIcon(event())" class="event-card-icon" aria-hidden="true"></ion-icon>
 				<div class="event-card-meta">
-					<span class="event-card-date">{{ event().date | date: 'd MMM y, HH:mm' }}</span>
+					<span class="event-card-date">{{ eventCardDateTime(event()) | date: 'd MMM y, HH:mm' }}</span>
 				</div>
 			</ion-card-header>
 			<ion-card-content class="event-card-content">
 				<p class="event-card-description">{{ getDescription(event()) }}</p>
+				@if (formattedOdometer(event()); as odometerLabel) {
+					<p class="event-card-odometer">{{ odometerLabel }}</p>
+				}
 				@if (hasCost(event())) {
 					<p class="event-card-cost">{{ formatCost(event().cost!) }}</p>
+				}
+				@if (syncLabel(event()); as label) {
+					<p class="event-card-sync">{{ label }}</p>
 				}
 			</ion-card-content>
 		</ion-card>

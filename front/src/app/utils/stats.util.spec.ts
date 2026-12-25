@@ -1,4 +1,4 @@
-import type { CarEvent, RefuelEvent, ServiceEvent, WashEvent } from '../models/event.model';
+import type { CarEvent, ExpenseEvent, RefuelEvent, ServiceEvent, WashEvent } from '../models/event.model';
 import { DEFAULT_STATS_PERIOD, type StatsCalculationInput } from '../models/stats.model';
 import {
 	buildCategorySpendSeries,
@@ -63,6 +63,21 @@ function createService(overrides: Partial<ServiceEvent> = {}): ServiceEvent {
 		cost: 5000,
 		createdAt: new Date(2026, 11, 5),
 		metadata: { serviceType: 'Масло' },
+		...overrides,
+	};
+}
+
+function createExpense(overrides: Partial<ExpenseEvent> = {}): ExpenseEvent {
+	return {
+		id: 'expense-1',
+		carId: 'car-1',
+		eventTypeId: 5,
+		eventTypeName: 'expense',
+		date: new Date(2026, 11, 1),
+		odometer: 100500,
+		cost: 12000,
+		createdAt: new Date(2026, 11, 1),
+		metadata: { category: 'insurance' },
 		...overrides,
 	};
 }
@@ -136,7 +151,7 @@ describe('stats.util', () => {
 		expect(stats.averagePricePerLiter).toBeCloseTo(6500 / 90);
 		expect(stats.mileageKm).toBe(1000);
 		expect(stats.mileageDisplay).toBe(1000);
-		expect(stats.litersPer100Km).toBeCloseTo(9);
+		expect(stats.litersPer100Km).toBeCloseTo(5);
 		expect(stats.costPerDistanceUnit).toBeCloseTo(15.8);
 		expect(stats.averageMonthlySpend).toBeCloseTo(15800 / 3);
 		expect(stats.monthlyOwnershipCost).toBe(stats.averageMonthlySpend);
@@ -233,6 +248,24 @@ describe('stats.util', () => {
 		]);
 	});
 
+	it('counts expense events in totals and category share', () => {
+		const events: CarEvent[] = [
+			createExpense({ date: new Date(2026, 11, 1), cost: 12000, metadata: { category: 'insurance' } }),
+			createRefuel({ date: new Date(2026, 11, 2), cost: 3000, metadata: { liters: 40 } }),
+		];
+
+		const stats = calculateVehicleStats(events, createInput());
+		const series = buildCategorySpendSeries(events, createInput());
+
+		expect(stats.totalSpent).toBe(15000);
+		expect(stats.eventCount).toBe(2);
+		expect(stats.mostExpensiveMonth).toEqual({ year: 2026, month: 12, amount: 15000 });
+		expect(series).toEqual([
+			{ label: 'Заправка', value: 3000 },
+			{ label: 'Прочие расходы', value: 12000 },
+		]);
+	});
+
 	it('builds event type share series by event count', () => {
 		const events: CarEvent[] = [
 			createRefuel({ id: 'refuel-a' }),
@@ -250,7 +283,7 @@ describe('stats.util', () => {
 		]);
 	});
 
-	it('builds fuel consumption between consecutive refuels with odometer', () => {
+	it('builds fuel consumption between full tanks with odometer', () => {
 		const events: CarEvent[] = [
 			createRefuel({
 				id: 'first',
@@ -266,16 +299,16 @@ describe('stats.util', () => {
 				metadata: { liters: 50 },
 			}),
 			createRefuel({
-				id: 'no-odometer',
+				id: 'partial',
 				date: new Date(2026, 11, 8),
-				odometer: null,
-				metadata: { liters: 30 },
+				odometer: 100700,
+				metadata: { liters: 20, fullTank: false },
 			}),
 			createRefuel({
 				id: 'third',
 				date: new Date(2026, 11, 15),
 				odometer: 101000,
-				metadata: { liters: 45 },
+				metadata: { liters: 25 },
 			}),
 		];
 
@@ -284,6 +317,26 @@ describe('stats.util', () => {
 		expect(series.length).toBe(2);
 		expect(series[0].value).toBeCloseTo(10);
 		expect(series[1].value).toBeCloseTo(9);
+	});
+
+	it('skips a fuel interval after a missed fill-up', () => {
+		const events: CarEvent[] = [
+			createRefuel({
+				id: 'first',
+				date: new Date(2026, 10, 1),
+				odometer: 100000,
+				metadata: { liters: 40 },
+			}),
+			createRefuel({
+				id: 'missed',
+				date: new Date(2026, 11, 1),
+				odometer: 100500,
+				metadata: { liters: 50, missedFillUp: true },
+			}),
+		];
+
+		expect(buildFuelConsumptionSeries(events, createInput())).toEqual([]);
+		expect(calculateVehicleStats(events, createInput()).litersPer100Km).toBeNull();
 	});
 
 	it('returns an empty fuel series when refuels have no positive distance', () => {
